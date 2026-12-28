@@ -166,20 +166,20 @@ function abrirDetalheDash(tipo){
   titulo='💰 Receitas do mês';
   const linhas=[['🚗','Uber',somaRec('Uber'),'#7c3aed'],['🟡','99',somaRec('99'),'#f59e0b'],
    ['💼','Salário',somaRec('Salário'),'#2563eb'],['✨','Extra',somaRec('Extra'),'#10b981'],['📦','Entregas',somaRec('Entregas'),'#06b6d4'],['🤝','Corrida Particular',somaRec('Corrida Particular'),'#ec4899']].filter(x=>x[2]>0);
-  html=linhas.length?linhas.map(x=>detalheLinha(x[0],x[1],x[2],totais.totalReceitas,x[3])).join('')
+  html=linhas.length?linhas.map(x=>detalheLinha(x[0],x[1],x[2],totais.totalReceitas,x[3],'','receita:'+x[1])).join('')
    +detalheTotal('Total de receitas',totais.totalReceitas,'#7c3aed'):'<p style="color:var(--text-muted)">Sem receitas no mês.</p>';
  }else if(tipo==='corridas'){
   titulo='🚗 Faturamento do Motorista';
-  html=detalheLinha('🚗','Uber',somaRec('Uber'),totais.ganhosApp,'#7c3aed')
-   +detalheLinha('🟡','99',somaRec('99'),totais.ganhosApp,'#f59e0b')
-   +(somaRec('Entregas')>0?detalheLinha('📦','Entregas',somaRec('Entregas'),totais.ganhosApp,'#06b6d4'):'')
-   +(somaRec('Corrida Particular')>0?detalheLinha('🤝','Corrida Particular',somaRec('Corrida Particular'),totais.ganhosApp,'#ec4899'):'')
-   +detalheLinha('⛽','Despesas de corrida',totais.despesasCorrida,totais.ganhosApp,'#ef4444','desconta do bruto Uber/99')
+  html=detalheLinha('🚗','Uber',somaRec('Uber'),totais.ganhosApp,'#7c3aed','','receita:Uber')
+   +detalheLinha('🟡','99',somaRec('99'),totais.ganhosApp,'#f59e0b','','receita:99')
+   +(somaRec('Entregas')>0?detalheLinha('📦','Entregas',somaRec('Entregas'),totais.ganhosApp,'#06b6d4','','receita:Entregas'):'')
+   +(somaRec('Corrida Particular')>0?detalheLinha('🤝','Corrida Particular',somaRec('Corrida Particular'),totais.ganhosApp,'#ec4899','','receita:Corrida Particular'):'')
+   +detalheLinha('⛽','Despesas de corrida',totais.despesasCorrida,totais.ganhosApp,'#ef4444','desconta do bruto Uber/99','despesa:__corrida')
    +detalheTotal('Líquido das corridas',totais.ganhoLiquidoCorridas,'#10b981');
  }else if(tipo==='extras'){
   titulo='✨ Receitas Extras';
-  html=detalheLinha('💼','Salário',somaRec('Salário'),totais.receitasExtras,'#2563eb')
-   +detalheLinha('✨','Outros',somaRec('Extra'),totais.receitasExtras,'#10b981')
+  html=detalheLinha('💼','Salário',somaRec('Salário'),totais.receitasExtras,'#2563eb','','receita:Salário')
+   +detalheLinha('✨','Outros',somaRec('Extra'),totais.receitasExtras,'#10b981','','receita:Extra')
    +detalheTotal('Total (Salário + Outros)',totais.receitasExtras,'#7c3aed');
  }else if(tipo==='caixinhas'){
   titulo='🗂️ Caixinhas';
@@ -194,14 +194,54 @@ function abrirDetalheDash(tipo){
   const icones={'Combustível':'⛽','Manutenção':'🔧','Alimentação':'🍔','Outros':'📦','Moradia':'🏠','Lazer':'🎬','Saúde':'💊','Transporte':'🚌'};
   const cores=['#ef4444','#f59e0b','#7c3aed','#2563eb','#10b981','#ec4899'];
   const linhas=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
-  html=(linhas.length?linhas.map((x,i)=>detalheLinha(icones[x[0]]||'🧾',escapeHtml(x[0]),x[1],totais.totalDespesas,cores[i%cores.length])).join('')
+  html=(linhas.length?linhas.map((x,i)=>detalheLinha(icones[x[0]]||'🧾',escapeHtml(x[0]),x[1],totais.totalDespesas,cores[i%cores.length],'','despesa:'+x[0])).join('')
    :'<p style="color:var(--text-muted)">Sem despesas no mês.</p>')
    +'<div style="margin-top:1rem;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)">Resumo</div>'
-   +detalheLinha('🚗','De corrida',totais.despesasCorrida,totais.totalDespesas,'#f59e0b','desconta do ganho Uber/99')
-   +detalheLinha('🏠','Pessoais',Math.max(0,totais.totalDespesas-totais.despesasCorrida),totais.totalDespesas,'#2563eb')
+   +detalheLinha('🚗','De corrida',totais.despesasCorrida,totais.totalDespesas,'#f59e0b','desconta do ganho Uber/99','despesa:__corrida')
+   +detalheLinha('🏠','Pessoais',Math.max(0,totais.totalDespesas-totais.despesasCorrida),totais.totalDespesas,'#2563eb','','despesa:__pessoal')
    +detalheTotal('Total de despesas',totais.totalDespesas,'#ef4444');
  }
  document.getElementById('detalheDashTitulo').textContent=titulo;
  document.getElementById('detalheDashBody').innerHTML=html;
  openModal('modalDetalheDash');
+}
+
+// v51: categoria clicavel no detalhe do dashboard, expande lancamentos
+const _detalheLinhaV51=detalheLinha;
+detalheLinha=function(icone,nome,valor,total,cor,extra,chave){
+ const base=_detalheLinhaV51(icone,nome,valor,total,cor,extra);
+ if(!chave)return base;
+ const id='lanc-'+encodeURIComponent(chave).replace(/%/g,'_');
+ return '<div data-action="detalharCategoria" data-arg="'+escapeHtml(chave)+'" role="button" tabindex="0" title="Toque para ver os lançamentos" style="cursor:pointer">'
+  +base.replace('</strong></span></div>','</strong> <span style="color:var(--text-muted)">›</span></span></div>')
+  +'</div><div id="'+id+'"></div>';
+};
+function detalharCategoria(chave){
+ const id='lanc-'+encodeURIComponent(chave).replace(/%/g,'_');
+ const el=document.getElementById(id);if(!el)return;
+ if(el.innerHTML){el.innerHTML='';return;}
+ const dados=getDadosMesAtual();
+ const [kind,cat]=[chave.slice(0,chave.indexOf(':')),chave.slice(chave.indexOf(':')+1)];
+ let lista=[];
+ if(kind==='receita')lista=dados.receitas.filter(r=>r.tipo===cat);
+ else if(cat==='__corrida')lista=dados.despesas.filter(d=>!d.pagoComCaixinha&&d.despesaCorrida);
+ else if(cat==='__pessoal')lista=dados.despesas.filter(d=>!d.pagoComCaixinha&&!d.despesaCorrida);
+ else lista=dados.despesas.filter(d=>!d.pagoComCaixinha&&(d.categoria||'Outros')===cat);
+ lista=[...lista].sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+ if(!lista.length){el.innerHTML='<p style="color:var(--text-muted);padding:.5rem 0 .9rem 2.55rem">Sem lançamentos nesta categoria no mês.</p>';return;}
+ el.innerHTML='<div style="padding:.25rem 0 .9rem 2.55rem">'
+  +lista.map(x=>{
+   const p=(x.data||'').split('-');
+   const dataFmt=p.length===3?p[2]+'/'+p[1]:'';
+   const obs=(x.descricao||'').trim();
+   const extra=kind==='receita'?(x.km>0?x.km.toFixed(0)+' km':'')
+     :(x.despesaCorrida?'🚗 corrida':'');
+   return '<div style="display:flex;justify-content:space-between;gap:1rem;padding:.45rem 0;border-bottom:1px dashed var(--border)">'
+    +'<span><small style="color:var(--text-muted)">'+dataFmt+'</small> '
+    +(obs?escapeHtml(obs):'<span style="color:var(--text-muted)">Sem observação</span>')
+    +(extra?'<br><small style="color:var(--text-muted)">'+extra+'</small>':'')+'</span>'
+    +'<strong>'+formatarMoeda(x.valor)+'</strong></div>';
+  }).join('')
+  +'<div style="display:flex;justify-content:space-between;padding:.5rem 0 0;color:var(--text-muted)"><span>'+lista.length+' lançamento(s)</span><strong style="color:inherit">'
+  +formatarMoeda(lista.reduce((s,x)=>s+x.valor,0))+'</strong></div></div>';
 }
