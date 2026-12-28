@@ -132,6 +132,13 @@ document.addEventListener('click',e=>{
   else if(a==='abrirConfigFaturamento') abrirConfigFaturamento();
   else if(a==='salvarConfigFaturamento') salvarConfigFaturamento();
   else if(a==='presetDiasMeta') presetDiasMeta(arg);
+  else if(a==='editarMetaPlanejada') editarMetaPlanejada();
+  else if(a==='cancelarMetaPlanejada') cancelarMetaPlanejada();
+  else if(a==='toggleDiaPlanejado') toggleDiaPlanejado(arg);
+  else if(a==='presetDiasPlan') presetDiasPlan(arg);
+  else if(a==='copiarMetaAtualPlan') copiarMetaAtualPlan();
+  else if(a==='salvarMetaPlanejada') salvarMetaPlanejada();
+  else if(a==='excluirMetaPlanejada') excluirMetaPlanejada();
   else if(['editarObjetivo','excluirObjetivo','concluirObjetivo','guardarObjetivo','editarCaixinha','excluirCaixinha','guardarCaixinha','setDistCaixinhas','setDistObjetivos','setViradaObjetivos','setTipoCriarCaixinha','abrirResgatar','confirmarExcluirCaixinha','abrirRebalancear','rebalancearIgual','confirmarRebalancear','setGuardarModoTotal','setGuardarModoDist'].includes(a)) window[a](arg);
   else if(typeof window[a]==='function') window[a]();
 });

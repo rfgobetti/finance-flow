@@ -1107,3 +1107,129 @@ renderMetaMensalDash=function(){
      +'<span class="meta-chip"><strong>'+r.restantes+'</strong> dia(s) restantes</span>'
      +'<span class="meta-chip meta-chip-destaque"><strong>'+formatarMoeda(r.porDia)+'</strong> por dia</span></div>');
 };
+
+// v50: planejar meta do proximo mes
+function metaProximoMes(){
+ const hoje=new Date();
+ const prox=new Date(hoje.getFullYear(),hoje.getMonth()+1,1);
+ const mes=prox.getFullYear()+'-'+String(prox.getMonth()+1).padStart(2,'0');
+ state.config.metasMensais=state.config.metasMensais||{};
+ return {mes,prox,cfg:state.config.metasMensais[mes]||null};
+}
+function nomeMesLongo(d){
+ const n=d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+ return n.charAt(0).toUpperCase()+n.slice(1);
+}
+function renderMetaPlanejada(){
+ const ancora=document.getElementById('metaMensalCard');if(!ancora)return;
+ let el=document.getElementById('metaPlanejadaCard');
+ if(!el){el=document.createElement('div');el.id='metaPlanejadaCard';el.className='card';
+  ancora.parentNode.insertBefore(el,ancora.nextSibling);}
+ const {prox,cfg}=metaProximoMes();
+ const nome=nomeMesLongo(prox);
+ el.style.border='1.5px dashed rgba(124,58,237,.55)';
+ if(window._planejandoMeta){
+  const dias=window._diasPlanejados||[];
+  const ano=prox.getFullYear(),m=prox.getMonth();
+  const diasNoMes=new Date(ano,m+1,0).getDate();
+  const primeiroDia=new Date(ano,m,1).getDay();
+  let cal='';
+  ['D','S','T','Q','Q','S','S'].forEach(d=>cal+='<div class="cal-semana">'+d+'</div>');
+  for(let i=0;i<primeiroDia;i++)cal+='<div></div>';
+  for(let d=1;d<=diasNoMes;d++){
+   const sel=dias.includes(d);
+   cal+='<button type="button" class="cal-dia'+(sel?' sel':'')+'" data-action="toggleDiaPlanejado" data-arg="'+d+'" aria-pressed="'+sel+'" aria-label="Dia '+d+'">'+d+'</button>';
+  }
+  const baseAtual=(cfg&&cfg.base)||'lucro';
+  el.innerHTML='<h3 style="margin:0 0 .5rem">📅 Planejar '+nome+'</h3>'
+   +'<p style="color:var(--text-muted);margin-bottom:1rem">Defina agora e, na virada, ela entra sozinha, sem pergunta.</p>'
+   +'<div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem">'
+   +'<label>Valor da meta (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="metaPlanValor" value="'+((cfg&&cfg.valor)||'')+'"></label>'
+   +'<label>Base<br><select class="form-select" id="metaPlanBase">'
+   +['faturamento','lucro','total'].map(b=>'<option value="'+b+'"'+(baseAtual===b?' selected':'')+'>'+({faturamento:'Faturamento Uber/99',lucro:'Lucro Uber/99',total:'Saldo Total'}[b])+'</option>').join('')
+   +'</select></label></div>'
+   +'<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem">'
+   +'<button type="button" class="btn btn-secondary" data-action="copiarMetaAtualPlan">Copiar meta atual</button>'
+   +'<button type="button" class="btn btn-secondary" data-action="presetDiasPlan" data-arg="todos">Mês todo</button>'
+   +'<button type="button" class="btn btn-secondary" data-action="presetDiasPlan" data-arg="limpar">Limpar</button></div>'
+   +'<div style="text-transform:capitalize;font-weight:700;margin-bottom:.5rem">'+nome+'</div><div class="cal-grid">'+cal+'</div>'
+   +'<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem">'
+   +'<button type="button" class="btn btn-primary" data-action="salvarMetaPlanejada">Salvar planejamento</button>'
+   +'<button type="button" class="btn btn-secondary" data-action="cancelarMetaPlanejada">Cancelar</button></div>';
+  return;
+ }
+ if(cfg&&cfg.definida&&cfg.valor>0){
+  const baseLbl={faturamento:'Faturamento Uber/99',lucro:'Lucro Uber/99',total:'Saldo Total'}[cfg.base];
+  const porDia=cfg.dias.length?cfg.valor/cfg.dias.length:0;
+  el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">'
+   +'<h3 style="margin:0">📅 Meta de '+nome.split(' de ')[0]+'</h3>'
+   +'<span style="background:rgba(124,58,237,.18);color:inherit;font-weight:700;font-size:.72rem;letter-spacing:.06em;padding:.25rem .6rem;border-radius:99px">PLANEJADA</span></div>'
+   +'<div style="margin-top:.6rem;font-size:1.35rem;font-weight:800">'+formatarMoeda(cfg.valor)
+   +' <span style="font-size:.9rem;font-weight:500;color:var(--text-muted)">· '+baseLbl+'</span></div>'
+   +'<div style="color:var(--text-muted);margin-top:.35rem">'+cfg.dias.length+' dia(s) marcados'
+   +(porDia?' · <strong style="color:inherit">'+formatarMoeda(porDia)+' por dia</strong>':'')+'</div>'
+   +'<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem">'
+   +'<button type="button" class="btn btn-secondary" data-action="editarMetaPlanejada">Editar planejamento</button>'
+   +'<button type="button" class="btn btn-secondary" data-action="excluirMetaPlanejada">Excluir</button></div>';
+  return;
+ }
+ el.innerHTML='<h3 style="margin:0 0 .5rem">📅 Próximo mês: '+nome+'</h3>'
+  +'<p style="color:var(--text-muted);margin-bottom:1rem">Nenhuma meta planejada ainda. Planeje agora pra já entrar o mês sabendo o alvo, ou deixe que na virada o app pergunta se mantém a atual.</p>'
+  +'<button type="button" class="btn btn-primary" data-action="editarMetaPlanejada">+ Planejar próximo mês</button>';
+}
+function editarMetaPlanejada(){
+ const {cfg}=metaProximoMes();
+ window._planejandoMeta=true;
+ window._diasPlanejados=cfg&&cfg.dias?[...cfg.dias]:[];
+ renderMetaPlanejada();
+}
+function cancelarMetaPlanejada(){window._planejandoMeta=false;renderMetaPlanejada();}
+function toggleDiaPlanejado(d){
+ d=Number(d);const dias=window._diasPlanejados||[];
+ window._diasPlanejados=dias.includes(d)?dias.filter(x=>x!==d):[...dias,d].sort((a,b)=>a-b);
+ const v=document.getElementById('metaPlanValor'),b=document.getElementById('metaPlanBase');
+ const valor=v?v.value:'',base=b?b.value:null;
+ renderMetaPlanejada();
+ const v2=document.getElementById('metaPlanValor'),b2=document.getElementById('metaPlanBase');
+ if(v2)v2.value=valor;if(b2&&base)b2.value=base;
+}
+function presetDiasPlan(tipo){
+ const {prox}=metaProximoMes();
+ const diasNoMes=new Date(prox.getFullYear(),prox.getMonth()+1,0).getDate();
+ window._diasPlanejados=tipo==='todos'?Array.from({length:diasNoMes},(_,i)=>i+1):[];
+ const v=document.getElementById('metaPlanValor'),b=document.getElementById('metaPlanBase');
+ const valor=v?v.value:'',base=b?b.value:null;
+ renderMetaPlanejada();
+ const v2=document.getElementById('metaPlanValor'),b2=document.getElementById('metaPlanBase');
+ if(v2)v2.value=valor;if(b2&&base)b2.value=base;
+}
+function copiarMetaAtualPlan(){
+ const atual=metaMensalAtual(),{prox}=metaProximoMes();
+ if(!(atual.cfg.valor>0)){showToast('Planejar meta','Não há meta atual pra copiar.','erro');return;}
+ const diasSemana=new Set(atual.cfg.dias.map(d=>new Date(atual.hoje.getFullYear(),atual.hoje.getMonth(),d).getDay()));
+ const diasNoMes=new Date(prox.getFullYear(),prox.getMonth()+1,0).getDate();
+ window._diasPlanejados=[];
+ for(let d=1;d<=diasNoMes;d++)if(diasSemana.has(new Date(prox.getFullYear(),prox.getMonth(),d).getDay()))window._diasPlanejados.push(d);
+ renderMetaPlanejada();
+ document.getElementById('metaPlanValor').value=atual.cfg.valor;
+ document.getElementById('metaPlanBase').value=atual.cfg.base;
+ showToast('Planejar meta','Meta atual copiada. Ajuste o que quiser e salve.');
+}
+function salvarMetaPlanejada(){
+ const valor=parseFloat(document.getElementById('metaPlanValor').value)||0;
+ if(!(valor>0)){showToast('Planejar meta','Informe um valor maior que zero.','erro');return;}
+ const {mes,prox}=metaProximoMes();
+ state.config.metasMensais[mes]={valor,base:document.getElementById('metaPlanBase').value,
+  dias:[...(window._diasPlanejados||[])],definida:true,planejada:true};
+ window._planejandoMeta=false;
+ salvarDados();renderMetaPlanejada();
+ showToast('Meta planejada','Meta de '+nomeMesLongo(prox)+' salva. Ela entra sozinha na virada.');
+}
+function excluirMetaPlanejada(){
+ const {mes,prox}=metaProximoMes();
+ delete state.config.metasMensais[mes];
+ salvarDados();renderMetaPlanejada();
+ showToast('Meta planejada','Planejamento de '+nomeMesLongo(prox)+' excluído.');
+}
+const _renderMetaMensalV50=renderMetaMensal;
+renderMetaMensal=function(){_renderMetaMensalV50();renderMetaPlanejada();};
