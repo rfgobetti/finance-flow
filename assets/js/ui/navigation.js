@@ -129,6 +129,7 @@ document.addEventListener('click',e=>{
   else if(a==='fecharModalEditarFora'){if(e.target===el)cancelarEdicaoModal();}
   else if(a==='fecharDetalheFora'){if(e.target===el)closeModal('modalDetalheDash');}
   else if(a==='toggleDiaMeta') toggleDiaMeta(arg);
+  else if(a==='detalharCategoria') detalharCategoria(arg);
   else if(a==='abrirConfigFaturamento') abrirConfigFaturamento();
   else if(a==='salvarConfigFaturamento') salvarConfigFaturamento();
   else if(a==='presetDiasMeta') presetDiasMeta(arg);
