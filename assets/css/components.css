@@ -472,3 +472,8 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
 
 /* v55: menu flutuante por baixo dos modais (z-index 1000) e da calculadora */
 .fab-container{z-index:900}
+
+/* v57: sem zoom de toque duplo ao digitar rapido */
+button,.btn,.calc-tecla,.cal-dia{touch-action:manipulation}
+.calc-sheet{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.calc-tecla{-webkit-tap-highlight-color:transparent}
