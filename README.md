@@ -46,7 +46,7 @@ Aplicativos de finanças genéricos não entendem a rotina de quem dirige: o gan
 
 ## Como usar
 
-1. Abra https://rfgobetti.github.io/driver-financa/ no Chrome do celular.
+1. Abra https://rfgobetti.github.io/finance-flow/ no Chrome do celular.
 2. Menu ⋮ → **Instalar app** / Adicionar à tela inicial.
 3. Use como aplicativo: abre em tela cheia e funciona offline.
 
