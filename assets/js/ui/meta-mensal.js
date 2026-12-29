@@ -41,8 +41,8 @@ function renderMetaMensal(){
   el.innerHTML='<button type="button" data-action="toggleMetaExpandida" aria-expanded="'+(!!window._metaExpandida)+'" style="display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:none;padding:0;cursor:pointer;color:inherit;text-align:left"><h3 style="margin:0">📅 Meta do mês</h3><span style="color:var(--text-muted);font-size:.9rem">'+(window._metaExpandida?'▲ recolher':'▼ toque p/ expandir')+'</span></button>'+banner
    +(window._metaExpandida?'<div style="margin-top:1rem"><p style="color:var(--text-muted);margin-bottom:1rem">Marque os dias que vai trabalhar e quanto quer fazer. O app divide pelos dias restantes e recalcula conforme você lança.</p>'
    +'<div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem">'
-   +'<label>Valor da meta (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="metaMensalValor" value="'+(cfg.valor||'')+'" "></label>'
-   +'<label>Base<br><select class="form-select" id="metaMensalBase">'
+   +'<label for="metaMensalValor">Valor da meta (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="metaMensalValor" value="'+(cfg.valor||'')+'" "></label>'
+   +'<label for="metaMensalBase">Base<br><select class="form-select" id="metaMensalBase">'
    +['faturamento','lucro','total'].map(b=>'<option value="'+b+'"'+(cfg.base===b?' selected':'')+'>'+({faturamento:'Faturamento Uber/99',lucro:'Lucro Uber/99',total:'Saldo Total'}[b])+'</option>').join('')
    +'</select></label>'
    +'<button type="button" class="btn btn-primary" data-action="salvarMetaMensal" style="align-self:flex-end">Salvar meta</button></div>'
@@ -146,9 +146,9 @@ function renderObjetivos(){
    +'<button type="button" class="btn '+(((state.config.viradaObjetivos||state.config.viradaMes)==='reset')?'btn-primary':'btn-secondary')+'" data-action="setViradaObjetivos" data-arg="reset">🔄 Reseta</button></div></div>'
    +'<p style="color:var(--text-muted);margin-bottom:1rem">Na ordem de prioridade: o automático enche o primeiro, depois o próximo. Conta só do mês em que foi criado'+(((state.config.viradaObjetivos||state.config.viradaMes)==='reset')?' e reseta todo mês':' e acumula até concluir')+'.</p>'
       +'<div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem">'
-   +'<label>Nome<br><input class="form-input" id="objNome" placeholder="Ex: Notebook"></label>'
-   +'<label>Valor alvo (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="objValor"></label>'
-   +'<label>Já guardado manual (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="objManual"></label>'
+   +'<label for="objNome">Nome<br><input class="form-input" id="objNome" placeholder="Ex: Notebook"></label>'
+   +'<label for="objValor">Valor alvo (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="objValor"></label>'
+   +'<label for="objManual">Já guardado manual (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="objManual"></label>'
    +'<button type="button" class="btn btn-primary" data-action="salvarObjetivo" style="align-self:flex-end">'+(editandoObjetivoId?'Salvar edição':'+ Adicionar objetivo')+'</button>'
    +(editandoObjetivoId?'<button type="button" class="btn btn-secondary" data-action="cancelarEdicaoObjetivo" style="align-self:flex-end">Cancelar</button>':'')
    +'</div>';
@@ -235,9 +235,9 @@ function renderCaixinhas(){
   let html='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem"><h3>🗂️ Caixinhas</h3>'
    +'<button type="button" class="btn btn-secondary" data-action="toggleConfigCaixinhas">⚙️ Configuração</button></div>'
       +'<div style="display:flex;gap:.75rem;flex-wrap:wrap;margin:1rem 0">'
-   +'<label>Nome<br><input class="form-input" id="cxNome" placeholder="Ex: Manutenção"></label>'
-   +'<label>% (automático)<br><input type="number" min="0" max="100" step="0.1" class="form-input" id="cxPercent"></label>'
-   +'<label>R$ inicial (manual)<br><input type="number" min="0" step="0.01" class="form-input" id="cxManual"></label>'
+   +'<label for="cxNome">Nome<br><input class="form-input" id="cxNome" placeholder="Ex: Manutenção"></label>'
+   +'<label for="cxPercent">% (automático)<br><input type="number" min="0" max="100" step="0.1" class="form-input" id="cxPercent"></label>'
+   +'<label for="cxManual">R$ inicial (manual)<br><input type="number" min="0" step="0.01" class="form-input" id="cxManual"></label>'
    +'<button type="button" class="btn btn-primary" data-action="salvarCaixinha" style="align-self:flex-end">'+(editandoCaixinhaIdx!==null?'Salvar edição':'+ Adicionar caixinha')+'</button>'
    +(editandoCaixinhaIdx!==null?'<button type="button" class="btn btn-secondary" data-action="cancelarEdicaoCaixinha" style="align-self:flex-end">Cancelar</button>':'')
    +'</div>';
@@ -838,7 +838,7 @@ function excluirCaixinha(idx){
  excluirCxIdx=Number(idx);
  document.getElementById('excluirCxInfo').innerHTML='<strong>'+escapeHtml(c.nome)+'</strong> tem <strong>'+formatarMoeda(saldo)+'</strong> guardado, que pode ter vindo de meses anteriores.<br>O que fazer com esse saldo? <strong>Essa operação não poderá ser desfeita.</strong>';
  const outras=state.config.caixinhas.map((x,i)=>({x,i})).filter(o=>o.i!==excluirCxIdx);
- const opt=(v,icone,titulo,desc,checked)=>'<label class="opcao-card"><input type="radio" name="excluirCxDestino" value="'+v+'"'+(checked?' checked':'')+'><span class="opcao-icone">'+icone+'</span><span><strong>'+titulo+'</strong><small>'+desc+'</small></span></label>';
+ const opt=(v,icone,titulo,desc,checked)=>'<label class="opcao-card" for="excluirCx-'+v+'"><input type="radio" id="excluirCx-'+v+'" name="excluirCxDestino" value="'+v+'"'+(checked?' checked':'')+'><span class="opcao-icone">'+icone+'</span><span><strong>'+titulo+'</strong><small>'+desc+'</small></span></label>';
  document.getElementById('excluirCxOpcoes').innerHTML=
   outras.map((o,k)=>opt(o.i,'↔️','Transferir pra '+escapeHtml(o.x.nome),'Continua guardado, só muda de caixinha',k===0)).join('')
   +opt('nova','🆕','Transferir pra uma caixinha nova','Você dá o nome dela',!outras.length)
@@ -939,7 +939,7 @@ function excluirCaixinha(idx){
  excluirCxIdx=Number(idx);
  document.getElementById('excluirCxInfo').innerHTML='<strong>'+escapeHtml(c.nome)+'</strong> tem <strong>'+formatarMoeda(saldo)+'</strong> guardado, que pode ter vindo de meses anteriores.<br>O que fazer com esse saldo? <strong>Essa operação não poderá ser desfeita.</strong>';
  const outras=state.config.caixinhas.map((x,i)=>({x,i})).filter(o=>o.i!==excluirCxIdx);
- const opt=(v,icone,titulo,desc,checked)=>'<label class="opcao-card"><input type="radio" name="excluirCxDestino" value="'+v+'"'+(checked?' checked':'')+'><span class="opcao-icone">'+icone+'</span><span><strong>'+titulo+'</strong><small>'+desc+'</small></span></label>';
+ const opt=(v,icone,titulo,desc,checked)=>'<label class="opcao-card" for="excluirCx-'+v+'"><input type="radio" id="excluirCx-'+v+'" name="excluirCxDestino" value="'+v+'"'+(checked?' checked':'')+'><span class="opcao-icone">'+icone+'</span><span><strong>'+titulo+'</strong><small>'+desc+'</small></span></label>';
  document.getElementById('excluirCxOpcoes').innerHTML=
   opt('transferir','↔️','Transferir pra outra caixinha','Selecione uma existente ou crie uma nova',true)
   +opt('usado','✅','Já foi usado','Reserva utilizada, com descrição, sem pesar no resultado')
@@ -1144,8 +1144,8 @@ function renderMetaPlanejada(){
   el.innerHTML='<h3 style="margin:0 0 .5rem">📅 Planejar '+nome+'</h3>'
    +'<p style="color:var(--text-muted);margin-bottom:1rem">Defina agora e, na virada, ela entra sozinha, sem pergunta.</p>'
    +'<div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem">'
-   +'<label>Valor da meta (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="metaPlanValor" value="'+((cfg&&cfg.valor)||'')+'"></label>'
-   +'<label>Base<br><select class="form-select" id="metaPlanBase">'
+   +'<label for="metaPlanValor">Valor da meta (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="metaPlanValor" value="'+((cfg&&cfg.valor)||'')+'"></label>'
+   +'<label for="metaPlanBase">Base<br><select class="form-select" id="metaPlanBase">'
    +['faturamento','lucro','total'].map(b=>'<option value="'+b+'"'+(baseAtual===b?' selected':'')+'>'+({faturamento:'Faturamento Uber/99',lucro:'Lucro Uber/99',total:'Saldo Total'}[b])+'</option>').join('')
    +'</select></label></div>'
    +'<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem">'

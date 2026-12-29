@@ -47,9 +47,9 @@ function linhaCaixinhaConfig(nome='',percentual='',valorManual=''){
   const div=document.createElement('div');
   div.className='caixinha-config-row';
   div.style.cssText='display:flex;gap:.5rem;align-items:end;margin-bottom:.75rem';
-  div.innerHTML=`<div class="form-group" style="flex:2;margin:0"><label class="form-label">Nome</label><input type="text" class="form-input cx-nome" placeholder="Ex: Manutenção" value="${nome.replace(/"/g,'&quot;')}"></div>
-  <div class="form-group" style="flex:1;margin:0"><label class="form-label">%</label><input type="number" class="form-input cx-percent" min="0" max="100" step="0.1" value="${percentual}" data-oninput="atualizarTotalConfig"></div>
-  <div class="form-group" style="flex:1;margin:0"><label class="form-label">R$ manual</label><input type="number" class="form-input cx-manual" min="0" step="0.01" value="${valorManual}"></div>
+  div.innerHTML=`<div class="form-group" style="flex:2;margin:0"><span class="form-label">Nome</span><input type="text" aria-label="Nome da caixinha" class="form-input cx-nome" placeholder="Ex: Manutenção" value="${nome.replace(/"/g,'&quot;')}"></div>
+  <div class="form-group" style="flex:1;margin:0"><span class="form-label">%</span><input type="number" aria-label="Percentual da caixinha" class="form-input cx-percent" min="0" max="100" step="0.1" value="${percentual}" data-oninput="atualizarTotalConfig"></div>
+  <div class="form-group" style="flex:1;margin:0"><span class="form-label">R$ manual</span><input type="number" aria-label="Valor manual da caixinha" class="form-input cx-manual" min="0" step="0.01" value="${valorManual}"></div>
   <button type="button" class="btn btn-secondary" title="Remover caixinha" data-action="removerCaixinhaConfig">🗑️</button>`;
   return div;
 }
