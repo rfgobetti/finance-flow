@@ -515,6 +515,11 @@ function resumoCorridasPeriodo(pred){
  const lista=state.receitas.filter(r=>TIPOS_MOTORISTA.includes(r.tipo)&&pred(r.data||''));
  return {qtd:lista.length,valor:lista.reduce((s,r)=>s+r.valor,0),km:lista.reduce((s,r)=>s+(r.km||0),0)};
 }
+function linhaFat(rotulo,r){
+ return '<span style="display:block;padding:.35rem 0;border-top:1px dashed var(--border)">'
+  +'<span style="display:flex;justify-content:space-between;gap:.4rem"><span>'+rotulo+'</span><strong style="color:inherit">'+formatarMoeda(r.valor)+'</strong></span>'
+  +'<span style="opacity:.85">'+r.km.toFixed(0)+' km'+(r.km>0?' · '+formatarMoeda(r.valor/r.km)+'/km':'')+'</span></span>';
+}
 function atualizarFaturamentoCard(){
  const el=document.getElementById('ganhosAppDetalhe');if(!el)return;
  const cfg=configFaturamento(),hoje=new Date();
@@ -523,10 +528,10 @@ function atualizarFaturamentoCard(){
  const mes=mesAtualStr();
  const linhas=[];
  if(cfg.dia){const r=resumoCorridasPeriodo(d=>d===iso(hoje));
-  linhas.push('Hoje: '+formatarMoeda(r.valor)+' · '+r.km.toFixed(0)+' km'+(r.km>0?' · '+formatarMoeda(r.valor/r.km)+'/km':''));}
+  linhas.push(linhaFat('Hoje',r));}
  if(cfg.ontem){const r=resumoCorridasPeriodo(d=>d===iso(ontem));
-  linhas.push('Ontem: '+formatarMoeda(r.valor)+' · '+r.km.toFixed(0)+' km'+(r.km>0?' · '+formatarMoeda(r.valor/r.km)+'/km':''));}
- el.innerHTML=(linhas.length?linhas.join('<br>')+'<br>':'')+'toque p/ detalhar';
+  linhas.push(linhaFat('Ontem',r));}
+ el.innerHTML=(linhas.length?linhas.join(''):'')+'<span style="opacity:.85">toque p/ detalhar</span>';
 }
 function abrirConfigFaturamento(){
  const cfg=configFaturamento();
