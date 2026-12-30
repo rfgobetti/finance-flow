@@ -16,12 +16,18 @@ let state = {
   editingType: null
 };
 
+// data no fuso do aparelho (toISOString usa UTC e vira o dia as 21h no Brasil)
+function dataLocalISO(d){
+  d=d||new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
 // ====== INIT ======
 document.addEventListener('DOMContentLoaded', () => {
   carregarDados();
   verificarPrimeiraVez();
   
-  const hoje = new Date().toISOString().split('T')[0];
+  const hoje = dataLocalISO();
   document.getElementById('receitaData').value = hoje;
   document.getElementById('despesaData').value = hoje;
   

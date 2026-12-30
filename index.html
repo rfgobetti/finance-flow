@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Finance Flow - Painel Financeiro</title>
-<link rel="stylesheet" href="assets/css/base.css?v=59">
-<link rel="stylesheet" href="assets/css/components.css?v=59">
-<link rel="stylesheet" href="assets/css/print.css?v=59" media="print">
+<link rel="stylesheet" href="assets/css/base.css?v=64">
+<link rel="stylesheet" href="assets/css/components.css?v=64">
+<link rel="stylesheet" href="assets/css/print.css?v=64" media="print">
 <link rel="manifest" href="manifest.json">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'">
 <meta name="description" content="Finance Flow: organize salário, contas, ganhos de Uber e 99, km rodados e metas.">
@@ -415,7 +415,7 @@
       <div class="base-toggle-group">
         <button class="base-btn" id="btnBaseLucro" data-action="setBaseMetas" data-arg="liquido">
           <span>🚗</span>
-          <span>Lucro Uber/99</span>
+          <span>Lucro do motorista</span>
         </button>
         <button class="base-btn" id="btnBaseTotal" data-action="setBaseMetas" data-arg="total">
           <span>💰</span>
@@ -565,9 +565,9 @@
         <div class="form-group"><label for="objetivoNome" class="form-label">Objetivo</label>
         <input type="text" class="form-input" id="objetivoNome" placeholder="Ex: Trocar o celular"></div>
         <div class="form-group"><label for="objetivoValor" class="form-label">Valor alvo (R$)</label>
-        <input type="number" class="form-input" id="objetivoValor" min="0" step="0.01" placeholder="Ex: 3000"></div>
+        <input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="objetivoValor" placeholder="Ex: 3000"></div>
         <div class="form-group"><label for="objetivoManual" class="form-label">Já guardado — só no manual (R$)</label>
-        <input type="number" class="form-input" id="objetivoManual" min="0" step="0.01" placeholder="Ex: 500"></div>
+        <input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="objetivoManual" placeholder="Ex: 500"></div>
       </div>
       <div id="blocoCaixinhas">
       <div id="listaCaixinhasConfig"></div>
@@ -598,6 +598,24 @@
     <div class="modal-footer">
       <button class="btn btn-secondary" data-action="closeModal" data-arg="modalConfirm">Cancelar</button>
       <button class="btn btn-danger" id="confirmButton">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AJUSTE DO GUARDADO DO MES -->
+<div id="modalAjusteGuardadoMes" class="modal-overlay" style="z-index:2500">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Ajustar guardado neste mês</h2>
+      <p class="modal-subtitle" id="ajusteGuardadoMesInfo"></p>
+    </div>
+    <div class="form-group">
+      <label for="ajusteGuardadoMesValor" class="form-label">Parte do guardado que veio deste mês (R$)</label>
+      <input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="ajusteGuardadoMesValor">
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-action="closeModal" data-arg="modalAjusteGuardadoMes">Cancelar</button>
+      <button type="button" class="btn btn-primary" data-action="confirmarAjusteGuardadoMes">Salvar ajuste</button>
     </div>
   </div>
 </div>
@@ -654,25 +672,25 @@
     <div class="modal-footer"><button class="btn btn-secondary" data-action="closeModal" data-arg="modalDetalheDash">Fechar</button></div>
   </div>
 </div>
-<script src="assets/js/state.js?v=59"></script>
-<script src="assets/js/format.js?v=59"></script>
-<script src="assets/js/calc.js?v=59"></script>
-<script src="assets/js/ui/navigation.js?v=59"></script>
-<script src="assets/js/ui/metas.js?v=59"></script>
-<script src="assets/js/ui/receitas.js?v=59"></script>
-<script src="assets/js/ui/despesas.js?v=59"></script>
-<script src="assets/js/ui/dashboard.js?v=59"></script>
-<script src="assets/js/ui/relatorio.js?v=59"></script>
-<script src="assets/js/ui/extras.js?v=59"></script>
-<script src="assets/js/ui/meta-mensal.js?v=59"></script>
-<script src="assets/js/ui/calculadora.js?v=59"></script>
+<script src="assets/js/state.js?v=64"></script>
+<script src="assets/js/format.js?v=64"></script>
+<script src="assets/js/calc.js?v=64"></script>
+<script src="assets/js/ui/navigation.js?v=64"></script>
+<script src="assets/js/ui/metas.js?v=64"></script>
+<script src="assets/js/ui/receitas.js?v=64"></script>
+<script src="assets/js/ui/despesas.js?v=64"></script>
+<script src="assets/js/ui/dashboard.js?v=64"></script>
+<script src="assets/js/ui/relatorio.js?v=64"></script>
+<script src="assets/js/ui/extras.js?v=64"></script>
+<script src="assets/js/ui/meta-mensal.js?v=64"></script>
+<script src="assets/js/ui/calculadora.js?v=64"></script>
 <div id="modalEditarMeta" class="modal-overlay" style="z-index:2500">
   <div class="modal">
     <div class="modal-header"><h2 class="modal-title" id="editarMetaTitulo">Editar</h2></div>
     <div class="form-group"><label for="emNome" class="form-label">Nome</label><input class="form-input" id="emNome"></div>
-    <div class="form-group" id="emValorWrap"><label for="emValor" class="form-label" id="emValorLabel">Valor alvo (R$)</label><input type="number" class="form-input" id="emValor" min="0" step="0.01"></div>
+    <div class="form-group" id="emValorWrap"><label for="emValor" class="form-label" id="emValorLabel">Valor alvo (R$)</label><input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="emValor"></div>
     <div class="form-group" id="emPercentWrap"><label for="emPercent" class="form-label">% (automático)</label><input type="number" class="form-input" id="emPercent" min="0" max="100" step="0.1"></div>
-    <div class="form-group" id="emManualWrap"><label for="emManual" class="form-label">Já guardado manual (R$)</label><input type="number" class="form-input" id="emManual" min="0" step="0.01"></div>
+    <div class="form-group" id="emManualWrap"><label for="emManual" class="form-label">Saldo total guardado (R$)</label><input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="emManual"><small id="emManualAjuda" style="display:block;color:var(--text-muted);margin-top:.35rem">Correção manual do saldo total. Não registra um novo guardar e não altera o disponível do mês.</small></div>
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" data-action="closeModal" data-arg="modalEditarMeta">Cancelar</button>
       <button type="button" class="btn btn-primary" data-action="salvarEditarMeta">Salvar</button>
@@ -702,8 +720,8 @@
 <button type="button" class="btn btn-secondary" id="cmTipoManual" data-action="setTipoCriarCaixinha" data-arg="manual">✍️ Manual (R$)</button></div>
 <p style="color:#f59e0b;margin-top:.5rem">⚠️ Depois de criada, não é possível trocar entre automática e manual.</p></div>
 <div class="form-group" id="cmPercentWrap"><label for="cmPercent" class="form-label">% do saldo escolhido</label><input type="number" class="form-input" id="cmPercent" min="0" max="100" step="0.1"></div>
-<div class="form-group" id="cmValorWrap"><label for="cmValor" class="form-label" id="cmValorLabel">Valor alvo (R$)</label><input type="number" class="form-input" id="cmValor" min="0" step="0.01"></div>
-<div class="form-group" id="cmManualWrap"><label for="cmManual" class="form-label" id="cmManualLabel">R$ já guardado (manual)</label><input type="number" class="form-input" id="cmManual" min="0" step="0.01"></div>
+<div class="form-group" id="cmValorWrap"><label for="cmValor" class="form-label" id="cmValorLabel">Valor alvo (R$)</label><input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="cmValor"></div>
+<div class="form-group" id="cmManualWrap"><label for="cmManual" class="form-label" id="cmManualLabel">R$ já guardado (manual)</label><input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="cmManual"></div>
 <div class="modal-footer"><button type="button" class="btn btn-secondary" data-action="closeModal" data-arg="modalCriarMeta">Cancelar</button>
 <button type="button" class="btn btn-primary" data-action="confirmarCriarMeta">Adicionar</button></div></div></div>
 <div id="modalRebalancear" class="modal-overlay" style="z-index:2500"><div class="modal">
@@ -741,7 +759,7 @@
 <div id="modalResgatar" class="modal-overlay" style="z-index:2500"><div class="modal">
 <div class="modal-header"><h2 class="modal-title">↩️ Utilizar saldo da caixinha</h2></div>
 <div class="form-group"><label for="resgatarCaixinha" class="form-label">Sair primeiro de</label><select class="form-select" id="resgatarCaixinha"></select></div>
-<div class="form-group"><label for="resgatarValor" class="form-label">Valor (R$)</label><input type="number" class="form-input" id="resgatarValor" min="0" step="0.01"></div>
+<div class="form-group"><label for="resgatarValor" class="form-label">Valor (R$)</label><input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="resgatarValor"></div>
 <p id="resgatarPreview" style="color:var(--text-muted);margin-bottom:1rem"></p>
 <div class="form-group"><label for="resgatarNome" class="form-label">Motivo / nome da despesa *</label><input class="form-input" id="resgatarNome" placeholder="Ex: Celular novo"></div>
 <div class="form-group"><label for="resgatarData" class="form-label">Data</label><input type="date" class="form-input" id="resgatarData"></div>
@@ -752,7 +770,7 @@
     <div class="modal-header"><h2 class="modal-title" id="guardarTitulo">Guardar dinheiro</h2></div>
     <p id="guardarSaldo" style="color:var(--text-muted);margin-bottom:1rem"></p>
     <div class="form-group"><label for="guardarValor" class="form-label">Quanto quer guardar? (R$)</label>
-    <input type="number" class="form-input" id="guardarValor" min="0" step="0.01"></div>
+    <input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="guardarValor"></div>
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" data-action="closeModal" data-arg="modalGuardar">Cancelar</button>
       <button type="button" class="btn btn-primary" data-action="confirmarGuardar">Guardar</button>

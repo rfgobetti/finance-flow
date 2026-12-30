@@ -54,3 +54,31 @@ function atualizarIconeTema(){
   btn.setAttribute('aria-label',btn.title);}
 }
 atualizarIconeTema();
+
+
+// v61: mascara de moeda das metas e caixinhas.
+// Digita so numeros e as casas andam sozinhas: 1 -> 0,01 | 123 -> 1,23 | 123456 -> 1.234,56
+function formatarValorInput(v){
+ const n=Number(v)||0;
+ if(!n)return '';
+ const centavos=Math.round(Math.abs(n)*100);
+ const inteiro=String(Math.floor(centavos/100)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+ return (n<0?'-':'')+inteiro+','+String(centavos%100).padStart(2,'0');
+}
+function parseValorMoeda(v){
+ if(typeof v==='number')return v;
+ const digitos=String(v??'').replace(/\D/g,'').slice(0,12);
+ return digitos?Number(digitos)/100:0;
+}
+document.addEventListener('input',e=>{
+ const el=e.target;
+ if(!el.matches||!el.matches('[data-moeda]'))return;
+ const digitos=el.value.replace(/\D/g,'').slice(0,12);
+ el.value=digitos?formatarValorInput(Number(digitos)/100):'';
+ try{el.setSelectionRange(el.value.length,el.value.length);}catch(_){}
+});
+document.addEventListener('focusin',e=>{
+ const el=e.target;
+ if(el.matches&&el.matches('[data-moeda]')&&el.value)
+  setTimeout(()=>{try{el.select();}catch(_){}},0);
+});

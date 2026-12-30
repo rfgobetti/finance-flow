@@ -212,7 +212,7 @@ function renderizarMetas() {
   const totais = calcularTotaisMes(getDadosMesAtual());
   const base = baseMetasValor();
   const basePositiva = base >= 0 ? base : 0;
-  const baseLabel = state.config.baseMetas === 'total' ? '💰 Saldo Total' : '🚗 Lucro Uber/99';
+  const baseLabel = state.config.baseMetas === 'total' ? '💰 Saldo Total' : '🚗 Lucro do motorista';
   const caixinhas = calcularCaixinhas(basePositiva);
   
   document.getElementById('baseValorGrande').textContent = formatarMoeda(basePositiva);
@@ -342,8 +342,13 @@ function preencherSeletoresComparacao() {
   
   const options = meses.map(m => `<option value="${m.valor}">${m.label}</option>`).join('');
   
+  const valor1 = select1.value;
+  const valor2 = select2.value;
   select1.innerHTML = '<option value="">Selecione</option>' + options;
   select2.innerHTML = '<option value="">Selecione</option>' + options;
+  select1.value = valor1;
+  select2.value = valor2;
+  atualizarComparacao();
 }
 
 function getMesesDisponiveis() {
@@ -523,7 +528,7 @@ function linhaFat(rotulo,r){
 function atualizarFaturamentoCard(){
  const el=document.getElementById('ganhosAppDetalhe');if(!el)return;
  const cfg=configFaturamento(),hoje=new Date();
- const iso=d=>d.toISOString().split('T')[0];
+ const iso=d=>dataLocalISO(d);
  const ontem=new Date(hoje);ontem.setDate(hoje.getDate()-1);
  const mes=mesAtualStr();
  const linhas=[];

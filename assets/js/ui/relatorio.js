@@ -173,7 +173,7 @@ function exportarDados() {
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   
-  const dataStr = new Date().toISOString().split('T')[0];
+  const dataStr = dataLocalISO();
   const a = document.createElement('a');
   a.href = url;
   a.download = `financeflow-backup-${dataStr}.json`;

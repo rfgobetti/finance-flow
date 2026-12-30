@@ -49,6 +49,16 @@
      +'" data-calc="'+t+'">'+(t==='✓'?'Confirmar':t)+'</button>').join('')
    +'</div></div>';
   document.body.appendChild(ov);
+  ov.addEventListener('pointerdown',e=>{
+   const btn=e.target.closest('[data-calc]');if(!btn)return;
+   btn.classList.add('pressionada');
+   if(navigator.vibrate)navigator.vibrate(btn.getAttribute('data-calc')==='✓'?18:8);
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>
+   ov.addEventListener(ev,e=>{
+    const btn=e.target.closest&&e.target.closest('[data-calc]');
+    if(btn)btn.classList.remove('pressionada');
+   }));
   ov.addEventListener('click',e=>{
    if(e.target===ov){fechar();return;}
    const btn=e.target.closest('[data-calc]');if(!btn)return;
@@ -59,6 +69,7 @@
   const exprEl=document.getElementById('calcExpr');
   const resEl=document.getElementById('calcResultado');
   exprEl.textContent=expressao||'0';
+  exprEl.classList.remove('calc-pulso');void exprEl.offsetWidth;exprEl.classList.add('calc-pulso');
   const r=avaliar(expressao);
   const temConta=/[+×÷]/.test(expressao)||expressao.indexOf('−')>0;
   resEl.textContent=(r!==null&&temConta)?'= '+fmt(r):'';
@@ -79,7 +90,10 @@
  function confirmar(){
   const r=avaliar(expressao);
   if(r===null||!campoAtual){fechar();return;}
-  campoAtual.value=Math.round(r*100)/100;
+  const campo=campoAtual;
+  campo.value=Math.round(r*100)/100;
+  campo.classList.remove('campo-pulso');void campo.offsetWidth;campo.classList.add('campo-pulso');
+  setTimeout(()=>campo.classList.remove('campo-pulso'),650);
   campoAtual.dispatchEvent(new Event('input',{bubbles:true}));
   campoAtual.dispatchEvent(new Event('change',{bubbles:true}));
   fechar();

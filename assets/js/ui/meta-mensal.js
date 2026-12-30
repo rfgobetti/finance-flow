@@ -6,18 +6,52 @@ function metaMensalAtual(){
   if(!state.config.metasMensais[mes]) state.config.metasMensais[mes]={valor:0,base:'lucro',dias:[],definida:false};
   return {mes,cfg:state.config.metasMensais[mes],hoje};
 }
+function metaBaseValor(totais,base){
+  return base==='faturamento'?totais.ganhosApp:base==='total'?totais.saldoTotal:totais.ganhoLiquidoCorridas;
+}
+function metaBaseRotulo(base){
+  return {faturamento:'Faturamento do motorista',lucro:'Lucro do motorista',total:'Saldo total'}[base]||'Lucro do motorista';
+}
 function metaMensalFeito(base){
-  const t=calcularTotaisMes(getDadosMesAtual());
-  return base==='faturamento'?t.ganhosApp:base==='total'?t.saldoTotal:t.ganhoLiquidoCorridas;
+  return metaBaseValor(calcularTotaisMes(getDadosMesAtual()),base);
+}
+function metaDiaFeito(base,hoje){
+  const data=hoje.getFullYear()+'-'+String(hoje.getMonth()+1).padStart(2,'0')+'-'+String(hoje.getDate()).padStart(2,'0');
+  const dados={
+    receitas:(state.receitas||[]).filter(r=>r.data===data),
+    despesas:(state.despesas||[]).filter(d=>d.data===data)
+  };
+  return metaBaseValor(calcularTotaisMes(dados),base);
 }
 function metaMensalResumo(){
   const {cfg,hoje}=metaMensalAtual();
+  const dias=Array.isArray(cfg.dias)?cfg.dias:[];
   const feito=metaMensalFeito(cfg.base);
-  const restantes=cfg.dias.filter(d=>d>=hoje.getDate()).length;
+  const restantes=dias.filter(d=>d>=hoje.getDate()).length;
   const falta=Math.max(0,cfg.valor-feito);
   const porDia=restantes>0?falta/restantes:0;
-  const pct=cfg.valor>0?Math.min(100,feito/cfg.valor*100):0;
-  return {cfg,feito,restantes,falta,porDia,pct};
+  const pct=cfg.valor>0?Math.max(0,Math.min(100,feito/cfg.valor*100)):0;
+  const hojeMarcado=dias.includes(hoje.getDate());
+  const feitoHoje=metaDiaFeito(cfg.base,hoje);
+  let cotaHoje=0;
+  if(hojeMarcado&&restantes>0&&falta>0){
+    // falta do comeco do dia dividida pelos dias restantes: a cota nao muda
+    // so porque lancou receita/despesa hoje, a barra e que anda.
+    cotaHoje=Math.max(0,(cfg.valor-feito+feitoHoje)/restantes);
+    if(cotaHoje===0)cotaHoje=falta;
+  }
+  const pctHoje=cotaHoje>0?Math.max(0,Math.min(100,feitoHoje/cotaHoje*100)):0;
+  const faltaHoje=cotaHoje>0?Math.max(0,cotaHoje-feitoHoje):0;
+  const excedenteHoje=cotaHoje>0?Math.max(0,feitoHoje-cotaHoje):0;
+  const totalDias=dias.length;
+  const diasAteHoje=dias.filter(d=>d<=hoje.getDate()).length;
+  const esperadoPct=totalDias>0?diasAteHoje/totalDias*100:0;
+  const esperadoValor=cfg.valor*esperadoPct/100;
+  const diffRitmo=feito-esperadoValor;
+  const proximoDia=dias.filter(d=>d>hoje.getDate()).sort((a,b)=>a-b)[0]||null;
+  return {cfg,feito,restantes,falta,porDia,pct,baseLbl:metaBaseRotulo(cfg.base),
+    hojeMarcado,feitoHoje,cotaHoje,pctHoje,faltaHoje,excedenteHoje,
+    totalDias,diasAteHoje,esperadoPct,esperadoValor,diffRitmo,proximoDia};
 }
 function renderMetaMensal(){
   const el=document.getElementById('metaMensalCard'); if(!el) return;
@@ -33,7 +67,7 @@ function renderMetaMensal(){
     const sel=cfg.dias.includes(d), passado=d<hoje.getDate(), hojeDia=d===hoje.getDate();
     cal+='<button type="button" class="cal-dia'+(sel?' sel':'')+(passado?' passado':'')+(hojeDia?' hoje':'')+'" data-action="toggleDiaMeta" data-arg="'+d+'" aria-pressed="'+sel+'" aria-label="Dia '+d+'">'+d+'</button>';
   }
-  const baseLbl={faturamento:'Faturamento Uber/99',lucro:'Lucro Uber/99',total:'Saldo Total'}[cfg.base];
+  const baseLbl={faturamento:'Faturamento do motorista',lucro:'Lucro do motorista',total:'Saldo Total'}[cfg.base];
   const mesesAnt=Object.keys(state.config.metasMensais).filter(k=>k<mes&&state.config.metasMensais[k].definida).sort();
   const ant=mesesAnt.length?state.config.metasMensais[mesesAnt[mesesAnt.length-1]]:null;
   const banner=(!cfg.definida&&ant)?'<div style="background:var(--bg-secondary,#f3f4f6);border-radius:.8rem;padding:1rem;margin-bottom:1rem">Novo mês! Manter a meta anterior de <strong>'+formatarMoeda(ant.valor)+'</strong> ('+({faturamento:'Faturamento',lucro:'Lucro',total:'Saldo Total'}[ant.base])+') com os mesmos dias da semana, ou definir uma nova?<div style="display:flex;gap:.5rem;margin-top:.75rem;flex-wrap:wrap"><button type="button" class="btn btn-primary" data-action="manterMetaAnterior">Manter a mesma</button><button type="button" class="btn btn-secondary" data-action="novaMetaMensal">Definir nova</button></div></div>':'';
@@ -41,9 +75,9 @@ function renderMetaMensal(){
   el.innerHTML='<button type="button" data-action="toggleMetaExpandida" aria-expanded="'+(!!window._metaExpandida)+'" style="display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:none;padding:0;cursor:pointer;color:inherit;text-align:left"><h3 style="margin:0">📅 Meta do mês</h3><span style="color:var(--text-muted);font-size:.9rem">'+(window._metaExpandida?'▲ recolher':'▼ toque p/ expandir')+'</span></button>'+banner
    +(window._metaExpandida?'<div style="margin-top:1rem"><p style="color:var(--text-muted);margin-bottom:1rem">Marque os dias que vai trabalhar e quanto quer fazer. O app divide pelos dias restantes e recalcula conforme você lança.</p>'
    +'<div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem">'
-   +'<label for="metaMensalValor">Valor da meta (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="metaMensalValor" value="'+(cfg.valor||'')+'" "></label>'
+   +'<label for="metaMensalValor">Valor da meta (R$)<br><input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="metaMensalValor" value="'+formatarValorInput(cfg.valor)+'" "></label>'
    +'<label for="metaMensalBase">Base<br><select class="form-select" id="metaMensalBase">'
-   +['faturamento','lucro','total'].map(b=>'<option value="'+b+'"'+(cfg.base===b?' selected':'')+'>'+({faturamento:'Faturamento Uber/99',lucro:'Lucro Uber/99',total:'Saldo Total'}[b])+'</option>').join('')
+   +['faturamento','lucro','total'].map(b=>'<option value="'+b+'"'+(cfg.base===b?' selected':'')+'>'+({faturamento:'Faturamento do motorista',lucro:'Lucro do motorista',total:'Saldo Total'}[b])+'</option>').join('')
    +'</select></label>'
    +'<button type="button" class="btn btn-primary" data-action="salvarMetaMensal" style="align-self:flex-end">Salvar meta</button></div>'
    +'<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem">'
@@ -87,7 +121,7 @@ function presetDiasMeta(tipo){
 }
 function salvarMetaMensal(){
   const {cfg}=metaMensalAtual();
-  cfg.valor=parseFloat(document.getElementById('metaMensalValor').value)||0;
+  cfg.valor=parseValorMoeda(document.getElementById('metaMensalValor').value)||0;
   cfg.base=document.getElementById('metaMensalBase').value; cfg.definida=true;
   salvarDados(); renderMetaMensal(); showToast('Meta do mês','Meta salva.');
 }
@@ -147,8 +181,8 @@ function renderObjetivos(){
    +'<p style="color:var(--text-muted);margin-bottom:1rem">Na ordem de prioridade: o automático enche o primeiro, depois o próximo. Conta só do mês em que foi criado'+(((state.config.viradaObjetivos||state.config.viradaMes)==='reset')?' e reseta todo mês':' e acumula até concluir')+'.</p>'
       +'<div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem">'
    +'<label for="objNome">Nome<br><input class="form-input" id="objNome" placeholder="Ex: Notebook"></label>'
-   +'<label for="objValor">Valor alvo (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="objValor"></label>'
-   +'<label for="objManual">Já guardado manual (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="objManual"></label>'
+   +'<label for="objValor">Valor alvo (R$)<br><input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="objValor"></label>'
+   +'<label for="objManual">Já guardado manual (R$)<br><input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="objManual"></label>'
    +'<button type="button" class="btn btn-primary" data-action="salvarObjetivo" style="align-self:flex-end">'+(editandoObjetivoId?'Salvar edição':'+ Adicionar objetivo')+'</button>'
    +(editandoObjetivoId?'<button type="button" class="btn btn-secondary" data-action="cancelarEdicaoObjetivo" style="align-self:flex-end">Cancelar</button>':'')
    +'</div>';
@@ -169,8 +203,8 @@ function renderObjetivos(){
 }
 function salvarObjetivo(){
   const nome=document.getElementById('objNome').value.trim();
-  const valor=parseFloat(document.getElementById('objValor').value)||0;
-  const valorManual=parseFloat(document.getElementById('objManual').value)||0;
+  const valor=parseValorMoeda(document.getElementById('objValor').value)||0;
+  const valorManual=parseValorMoeda(document.getElementById('objManual').value)||0;
   if(!nome||!(valor>0)){ showToast('Objetivos','Informe nome e valor alvo.'); return; }
   const lista=objetivosLista(), hoje=new Date();
   if(editandoObjetivoId){
@@ -188,8 +222,8 @@ function editarObjetivo(id){
   editarMetaCtx={tipo:'objetivo',id:o.id};
   document.getElementById('editarMetaTitulo').textContent='Editar objetivo';
   document.getElementById('emNome').value=o.nome;
-  document.getElementById('emValor').value=o.valor;
-  document.getElementById('emManual').value=o.valorManual||'';
+  document.getElementById('emValor').value=formatarValorInput(o.valor);
+  document.getElementById('emManual').value=formatarValorInput(o.valorManual);
   document.getElementById('emValorWrap').style.display='';
   document.getElementById('emPercentWrap').style.display='none';document.getElementById('emManualWrap').style.display='';
   openModal('modalEditarMeta');
@@ -237,7 +271,7 @@ function renderCaixinhas(){
       +'<div style="display:flex;gap:.75rem;flex-wrap:wrap;margin:1rem 0">'
    +'<label for="cxNome">Nome<br><input class="form-input" id="cxNome" placeholder="Ex: Manutenção"></label>'
    +'<label for="cxPercent">% (automático)<br><input type="number" min="0" max="100" step="0.1" class="form-input" id="cxPercent"></label>'
-   +'<label for="cxManual">R$ inicial (manual)<br><input type="number" min="0" step="0.01" class="form-input" id="cxManual"></label>'
+   +'<label for="cxManual">R$ inicial (manual)<br><input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="cxManual"></label>'
    +'<button type="button" class="btn btn-primary" data-action="salvarCaixinha" style="align-self:flex-end">'+(editandoCaixinhaIdx!==null?'Salvar edição':'+ Adicionar caixinha')+'</button>'
    +(editandoCaixinhaIdx!==null?'<button type="button" class="btn btn-secondary" data-action="cancelarEdicaoCaixinha" style="align-self:flex-end">Cancelar</button>':'')
    +'</div>';
@@ -269,7 +303,7 @@ function setDistObjetivos(v){ state.config.distribuicaoObjetivos=v; salvarDados(
 function salvarCaixinha(){
   const nome=document.getElementById('cxNome').value.trim();
   const percentual=parseFloat(document.getElementById('cxPercent').value)||0;
-  const valorManual=parseFloat(document.getElementById('cxManual').value)||0;
+  const valorManual=parseValorMoeda(document.getElementById('cxManual').value)||0;
   if(!nome){ showToast('Caixinhas','Dê um nome à caixinha.'); return; }
   state.config.caixinhas=state.config.caixinhas||[];
   if(editandoCaixinhaIdx!==null){ state.config.caixinhas[editandoCaixinhaIdx]={nome,percentual,valorManual}; editandoCaixinhaIdx=null; }
@@ -282,18 +316,18 @@ function editarCaixinha(idx){
   document.getElementById('editarMetaTitulo').textContent='Editar caixinha';
   document.getElementById('emNome').value=c.nome;
   document.getElementById('emPercent').value=c.percentual||'';
-  document.getElementById('emManual').value=c.valorManual||'';
+  document.getElementById('emManual').value=formatarValorInput(c.valorManual);
   document.getElementById('emValorWrap').style.display='none';
   document.getElementById('emPercentWrap').style.display='';
   openModal('modalEditarMeta');
 }
 function salvarEditarMeta(){
   const nome=document.getElementById('emNome').value.trim();
-  const manual=parseFloat(document.getElementById('emManual').value)||0;
+  const manual=parseValorMoeda(document.getElementById('emManual').value)||0;
   if(!nome){ showToast('Editar','Dê um nome.'); return; }
   if(editarMetaCtx.tipo==='objetivo'){
     const o=objetivosLista().find(x=>x.id===editarMetaCtx.id);
-    const valor=parseFloat(document.getElementById('emValor').value)||0;
+    const valor=parseValorMoeda(document.getElementById('emValor').value)||0;
     if(!(valor>0)){ showToast('Editar','Informe o valor alvo.'); return; }
     o.nome=nome; o.valor=valor; o.valorManual=manual;
   }else{
@@ -346,7 +380,7 @@ function guardarObjetivo(id){
   mostrarSaldoGuardar(); openModal('modalGuardar');
 }
 function confirmarGuardar(){
-  const v=parseFloat(document.getElementById('guardarValor').value)||0;
+  const v=parseValorMoeda(document.getElementById('guardarValor').value)||0;
   if(!(v>0)){ showToast('Guardar dinheiro','Informe um valor maior que zero.'); return; }
   const s=saldoDisponivelGuardar();
   if(v>s.disponivel){ showToast('Guardar dinheiro','Sem saldo: disponível '+formatarMoeda(s.disponivel)+' de '+s.rotulo+'.'); mostrarSaldoGuardar(); return; }
@@ -359,7 +393,7 @@ function confirmarGuardar(){
 
 // v20 overrides
 let criarMetaCtx=null, tipoCriarCaixinha='automatico';
-function baseRotulo(){return state.config.baseMetas==='total'?'Saldo Total':'Lucro Uber/99';}
+function baseRotulo(){return state.config.baseMetas==='total'?'Saldo Total':'Lucro do motorista';}
 function saldoDisponivelGuardar(){
  const base=baseMetasValor();
  const auto=calcularCaixinhas(base).filter(c=>c.tipo!=='manual').reduce((s,c)=>s+c.valor,0);
@@ -447,13 +481,13 @@ function confirmarCriarMeta(){
    if(!(percentual>0)){showToast('Caixinhas','Informe a %.');return;}
    state.config.caixinhas.push({nome,tipo:'automatico',percentual,valorManual:0});
   }else{
-   const valorManual=parseFloat(document.getElementById('cmManual').value)||0;
+   const valorManual=parseValorMoeda(document.getElementById('cmManual').value)||0;
    if(valorManual>s.disponivel){showToast('Caixinhas','Sem saldo: disponível '+formatarMoeda(s.disponivel)+' de '+s.rotulo+'.');return;}
    state.config.caixinhas.push({nome,tipo:'manual',percentual:0,valorManual});
   }
  }else{
-  const valor=parseFloat(document.getElementById('cmValor').value)||0;
-  const valorManual=parseFloat(document.getElementById('cmManual').value)||0;
+  const valor=parseValorMoeda(document.getElementById('cmValor').value)||0;
+  const valorManual=parseValorMoeda(document.getElementById('cmManual').value)||0;
   if(!(valor>0)){showToast('Objetivos','Informe o valor alvo.');return;}
   if(valorManual>s.disponivel){showToast('Objetivos','Sem saldo: disponível '+formatarMoeda(s.disponivel)+' de '+s.rotulo+'.');return;}
   const hoje=new Date();
@@ -467,7 +501,7 @@ function editarCaixinha(idx){
  document.getElementById('editarMetaTitulo').textContent='Editar caixinha ('+(tipo==='manual'?'manual':'automática')+')';
  document.getElementById('emNome').value=c.nome;
  document.getElementById('emPercent').value=c.percentual||'';
- document.getElementById('emManual').value=c.valorManual||'';
+ document.getElementById('emManual').value=formatarValorInput(c.valorManual);
  document.getElementById('emValorWrap').style.display='none';
  document.getElementById('emPercentWrap').style.display=tipo==='automatico'?'':'none';
  document.getElementById('emManualWrap').style.display=tipo==='manual'?'':'none';
@@ -478,13 +512,13 @@ function salvarEditarMeta(){
  if(!nome){showToast('Editar','Dê um nome.');return;}
  if(editarMetaCtx.tipo==='objetivo'){
   const o=objetivosLista().find(x=>x.id===editarMetaCtx.id);
-  const valor=parseFloat(document.getElementById('emValor').value)||0;
+  const valor=parseValorMoeda(document.getElementById('emValor').value)||0;
   if(!(valor>0)){showToast('Editar','Informe o valor alvo.');return;}
-  o.nome=nome;o.valor=valor;o.valorManual=parseFloat(document.getElementById('emManual').value)||0;
+  o.nome=nome;o.valor=valor;o.valorManual=parseValorMoeda(document.getElementById('emManual').value)||0;
  }else{
   const c=state.config.caixinhas[editarMetaCtx.idx],tipo=tipoCaixinha(c);
   c.nome=nome;c.tipo=tipo;
-  if(tipo==='manual')c.valorManual=parseFloat(document.getElementById('emManual').value)||0;
+  if(tipo==='manual')c.valorManual=parseValorMoeda(document.getElementById('emManual').value)||0;
   else c.percentual=parseFloat(document.getElementById('emPercent').value)||0;
  }
  salvarDados();closeModal('modalEditarMeta');renderCaixinhas();renderObjetivos();atualizarUI();
@@ -550,7 +584,7 @@ function confirmarCriarMeta(){
  const nome=document.getElementById('cmNome').value.trim();
  if(!nome){showToast('Caixinhas','Dê um nome.');return;}
  state.config.caixinhas=state.config.caixinhas||[];
- state.config.caixinhas.push({nome,alvo:parseFloat(document.getElementById('cmValor').value)||0,saldo:0});
+ state.config.caixinhas.push({nome,alvo:parseValorMoeda(document.getElementById('cmValor').value)||0,saldo:0});
  salvarDados();closeModal('modalCriarMeta');renderCaixinhas();atualizarUI();
 }
 function editarCaixinha(idx){
@@ -558,21 +592,21 @@ function editarCaixinha(idx){
  editarMetaCtx={tipo:'caixinha',idx:Number(idx)};
  document.getElementById('editarMetaTitulo').textContent='Editar caixinha';
  document.getElementById('emNome').value=c.nome;
- document.getElementById('emValor').value=c.alvo||'';
- document.getElementById('emManual').value=saldoCaixinha(c)||'';
+ document.getElementById('emValor').value=formatarValorInput(c.alvo);
+ document.getElementById('emManual').value=formatarValorInput(saldoCaixinha(c));
  document.getElementById('emValorWrap').style.display='';
  document.getElementById('emPercentWrap').style.display='none';
  document.getElementById('emManualWrap').style.display='';
  document.querySelector('#emValorWrap .form-label').textContent='Valor alvo (R$, opcional)';
- document.querySelector('#emManualWrap .form-label').textContent='Saldo guardado (R$, ajuste)';
+ document.querySelector('#emManualWrap .form-label').textContent='Saldo total desta caixinha (R$)';
  openModal('modalEditarMeta');
 }
 function salvarEditarMeta(){
  const nome=document.getElementById('emNome').value.trim();
  if(!nome){showToast('Editar','Dê um nome.');return;}
  const c=state.config.caixinhas[editarMetaCtx.idx];
- c.nome=nome;c.alvo=parseFloat(document.getElementById('emValor').value)||0;
- c.saldo=parseFloat(document.getElementById('emManual').value)||0;delete c.valorManual;delete c.tipo;delete c.percentual;
+ c.nome=nome;c.alvo=parseValorMoeda(document.getElementById('emValor').value)||0;
+ c.saldo=parseValorMoeda(document.getElementById('emManual').value)||0;delete c.valorManual;delete c.tipo;delete c.percentual;
  salvarDados();closeModal('modalEditarMeta');renderCaixinhas();atualizarUI();
 }
 // ----- Guardar distribuindo -----
@@ -586,7 +620,7 @@ function abrirGuardar(){
  const ultima=state.config.ultimaDistribuicao||{};
  document.getElementById('guardarDist').innerHTML=state.config.caixinhas.map((c,i)=>
   '<div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem"><span>'+escapeHtml(c.nome)+' <small style="color:var(--text-muted)">('+formatarMoeda(saldoCaixinha(c))+')</small></span>'
-  +'<input type="number" min="0" step="0.01" class="form-input dist-input" data-idx="'+i+'" style="max-width:130px" value="'+(ultima[c.nome]!=null?ultima[c.nome]:'')+'"></div>').join('');
+  +'<input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input dist-input" data-idx="'+i+'" style="max-width:130px" value="'+(ultima[c.nome]!=null?ultima[c.nome]:'')+'"></div>').join('');
  atualizarGuardarUI();openModal('modalGuardarDist');
 }
 function setGuardarModoTotal(v){guardarModoTotal=v;atualizarGuardarUI();}
@@ -636,11 +670,11 @@ function abrirResgatar(arg){
   '<option value="'+i+'"'+(i===resgatarIdx?' selected':'')+'>'+escapeHtml(c.nome)+' — '+formatarMoeda(saldoCaixinha(c))+'</option>').join('');
  document.getElementById('resgatarValor').value='';
  document.getElementById('resgatarNome').value='';
- document.getElementById('resgatarData').value=new Date().toISOString().split('T')[0];
+ document.getElementById('resgatarData').value=dataLocalISO();
  atualizarResgateUI();openModal('modalResgatar');
 }
 function planoResgate(){
- const valor=parseFloat(document.getElementById('resgatarValor').value)||0;
+ const valor=parseValorMoeda(document.getElementById('resgatarValor').value)||0;
  const inicio=Number(document.getElementById('resgatarCaixinha').value);
  const ordem=[inicio,...state.config.caixinhas.map((c,i)=>i).filter(i=>i!==inicio)];
  let falta=valor;const partes=[];
@@ -659,7 +693,7 @@ function atualizarResgateUI(){
 function confirmarResgate(){
  const p=planoResgate();
  const nome=document.getElementById('resgatarNome').value.trim();
- const data=document.getElementById('resgatarData').value||new Date().toISOString().split('T')[0];
+ const data=document.getElementById('resgatarData').value||dataLocalISO();
  const semLanc=false;
  if(!(p.valor>0)){showToast('Utilizar saldo','Informe o valor.');return;}
  if(!semLanc&&!nome){showToast('Utilizar saldo','Dê o nome da despesa. Ex: Celular novo.');return;}
@@ -695,7 +729,11 @@ function renderCaixinhas(){
  +'<button type="button" class="btn btn-secondary" data-action="abrirResgatar" data-arg="">↩️ Utilizar saldo</button>'
  +'<button type="button" class="btn btn-secondary" data-action="abrirRebalancear">⚖️ Rebalancear</button>'
  +'<button type="button" class="btn btn-secondary" data-action="abrirCriarCaixinha">+ Adicionar</button></div></div>'
- +'<p style="color:var(--text-muted);margin:.5rem 0 1rem">'+s.rotulo+': '+formatarMoeda(s.base)+' · guardado: '+formatarMoeda(s.guardado)+' · disponível: '+formatarMoeda(s.disponivel)+'</p><div class="metas-cards">';
+ +'<p style="color:var(--text-muted);margin:.5rem 0 1rem">'+s.rotulo+': '+formatarMoeda(s.base)
+  +' · guardado neste mês: '+formatarMoeda(s.guardadoMes)
+  +' · disponível pra guardar: <strong style="color:inherit">'+formatarMoeda(s.disponivel)+'</strong>'
+  +' <button type="button" data-action="abrirAjusteGuardadoMes" style="background:none;border:none;color:var(--primary,#7c3aed);font:inherit;font-weight:700;cursor:pointer;padding:0">ajustar mês</button>'
+  +'<br>Guardado total (todos os meses): '+formatarMoeda(s.guardado)+'</p><div class="metas-cards">';
  const cxs=state.config.caixinhas||[];
  html+=cxs.length?cxs.map((c,i)=>{
   const saldo=saldoCaixinha(c),pct=c.alvo>0?Math.min(100,saldo/c.alvo*100):null;
@@ -717,12 +755,12 @@ function abrirGuardar(){
  const gt=document.getElementById('guardarTotal');if(gt)gt.closest('.form-group').style.display='none';
  document.getElementById('guardarDist').innerHTML='<p style="color:var(--text-muted);margin-bottom:.75rem">Quanto guardar em cada caixinha (R$)?</p>'
   +state.config.caixinhas.map((c,i)=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem"><span>'+escapeHtml(c.nome)+' <small style="color:var(--text-muted)">('+formatarMoeda(saldoCaixinha(c))+')</small></span>'
-  +'<input type="number" min="0" step="0.01" class="form-input dist-input" data-idx="'+i+'" style="max-width:140px" placeholder="0,00"></div>').join('');
+  +'<input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input dist-input" data-idx="'+i+'" style="max-width:140px" placeholder="0,00"></div>').join('');
  atualizarGuardarUI();openModal('modalGuardarDist');
 }
 function atualizarGuardarUI(){
  const s=saldoDisponivelGuardar();
- const soma=[...document.querySelectorAll('.dist-input')].reduce((a,i)=>a+(parseFloat(i.value)||0),0);
+ const soma=[...document.querySelectorAll('.dist-input')].reduce((a,i)=>a+parseValorMoeda(i.value),0);
  const el=document.getElementById('guardarPreview');
  el.style.color=soma>s.disponivel+0.01?'var(--danger)':'var(--text-muted)';
  el.textContent=soma>0?('Total a guardar: '+formatarMoeda(soma)+' · restante disponível: '+formatarMoeda(s.disponivel-soma)
@@ -731,29 +769,49 @@ function atualizarGuardarUI(){
 }
 function confirmarGuardarDist(){
  const s=saldoDisponivelGuardar();
- const dist=[...document.querySelectorAll('.dist-input')].map(i=>({idx:Number(i.dataset.idx),valor:parseFloat(i.value)||0}));
+ const dist=[...document.querySelectorAll('.dist-input')].map(i=>({idx:Number(i.dataset.idx),valor:parseValorMoeda(i.value)}));
  const soma=dist.reduce((a,d)=>a+d.valor,0);
  if(!(soma>0)){showToast('Guardar','Digite um valor em pelo menos uma caixinha.');return;}
  if(soma>s.disponivel+0.01){showToast('Guardar','Sem saldo: disponível '+formatarMoeda(s.disponivel)+' de '+s.rotulo+'.');return;}
  dist.forEach(d=>{const c=state.config.caixinhas[d.idx];c.saldo=Math.round((saldoCaixinha(c)+d.valor)*100)/100;});
+ registrarGuardadoMes(soma);
  salvarDados();closeModal('modalGuardarDist');renderCaixinhas();atualizarUI();
  showToast('Guardar','Guardado '+formatarMoeda(soma)+'.');
 }
 
 // v25
 function mesAtualStr(){const h=new Date();return h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');}
+// v60: o disponivel desconta so o que foi guardado da base DESTE mes.
+// O guardado total pode ter vindo de meses anteriores e nao bloqueia o mes atual.
+function guardadoPorMes(){
+ state.config.guardadoPorMes=state.config.guardadoPorMes||{};
+ return state.config.guardadoPorMes;
+}
+function guardadoMesAtual(){
+ const mes=mesAtualStr(),mapa=guardadoPorMes();
+ if(!state.config.guardadoPorMesMigrado){
+  // primeira vez: assume que, do guardado total, ate o teto da base atual
+  // ja veio deste mes, pra nao liberar guardar o mesmo dinheiro duas vezes.
+  // Da pra corrigir no botao ajustar, ao lado do disponivel.
+  mapa[mes]=Math.round(Math.min(totalGuardado(),baseMetasValor())*100)/100;
+  state.config.guardadoPorMesMigrado=true;salvarDados();
+ }
+ return mapa[mes]||0;
+}
+function registrarGuardadoMes(valor){
+ const mes=mesAtualStr(),mapa=guardadoPorMes();guardadoMesAtual();
+ mapa[mes]=Math.round(((mapa[mes]||0)+valor)*100)/100;
+}
 function saldoDisponivelGuardar(){
- const base=baseMetasValor(),guardado=totalGuardado(),mes=mesAtualStr();
- const usoMes=state.despesas.filter(d=>d.pagoComCaixinha&&!d.baixaExclusao&&(d.data||'').slice(0,7)===mes)
-  .reduce((s,d)=>s+d.valor,0);
- const baixa=(state.config.reservaBaixadaMes||{})[mes]||0;
- return {base,guardado,usoMes,disponivel:Math.max(0,base-guardado-usoMes-baixa),
+ const base=baseMetasValor(),guardado=totalGuardado(),guardadoMes=guardadoMesAtual();
+ return {base,guardado,guardadoMes,
+  disponivel:Math.max(0,Math.round((base-guardadoMes)*100)/100),
   rotulo:state.config.baseMetas==='total'?'Resultado do mês':'Lucro do mês (Uber/99)'};
 }
 function confirmarResgate(){
  const p=planoResgate();
  const nome=document.getElementById('resgatarNome').value.trim();
- const data=document.getElementById('resgatarData').value||new Date().toISOString().split('T')[0];
+ const data=document.getElementById('resgatarData').value||dataLocalISO();
  const semLanc=false;
  if(!(p.valor>0)){showToast('Utilizar saldo','Informe o valor.','erro');return;}
  if(!nome){showToast('Utilizar saldo','Informe o motivo do uso do saldo. Ex: Celular novo.','erro');return;}
@@ -807,7 +865,7 @@ function confirmarExcluirCaixinha(){
   if(v==='nova')state.config.caixinhas.push({nome:nomeNova,alvo:0,saldo});
   else if(v==='usado'){
    state.despesas.push({id:Date.now(),categoria:'Uso de reserva',descricao,valor:saldo,
-    data:new Date().toISOString().split('T')[0],despesaCorrida:false,pagoComCaixinha:true,baixaExclusao:true});
+    data:dataLocalISO(),despesaCorrida:false,pagoComCaixinha:true,baixaExclusao:true});
    state.config.reservaBaixadaMes=state.config.reservaBaixadaMes||{};
    const mes=mesAtualStr();state.config.reservaBaixadaMes[mes]=(state.config.reservaBaixadaMes[mes]||0)+saldo;
   }else if(v==='desconsiderar'){
@@ -865,7 +923,7 @@ function confirmarExcluirCaixinha(){
   if(v==='nova')state.config.caixinhas.push({nome:nomeNova,alvo:0,saldo});
   else if(v==='usado'||v==='desconsiderar'){
    if(v==='usado')state.despesas.push({id:Date.now(),categoria:'Uso de reserva',descricao,valor:saldo,
-    data:new Date().toISOString().split('T')[0],despesaCorrida:false,pagoComCaixinha:true,baixaExclusao:true});
+    data:dataLocalISO(),despesaCorrida:false,pagoComCaixinha:true,baixaExclusao:true});
    state.config.reservaBaixadaMes=state.config.reservaBaixadaMes||{};
    const mes=mesAtualStr();state.config.reservaBaixadaMes[mes]=(state.config.reservaBaixadaMes[mes]||0)+saldo;
   }else{
@@ -886,15 +944,15 @@ function abrirRebalancear(){
  document.getElementById('rebalancearLista').innerHTML=cxs.map((c,i)=>
   '<div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem">'
   +'<span>'+escapeHtml(c.nome)+' <small class="reb-diff" data-idx="'+i+'" style="color:var(--text-muted)"></small></span>'
-  +'<input type="number" min="0" step="0.01" class="form-input reb-input" data-idx="'+i+'" style="max-width:140px" value="'+saldoCaixinha(c).toFixed(2)+'"></div>').join('');
+  +'<input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input reb-input" data-idx="'+i+'" style="max-width:140px" value="'+formatarValorInput(saldoCaixinha(c))+'"></div>').join('');
  atualizarRebalancearUI();openModal('modalRebalancear');
 }
 function atualizarRebalancearUI(){
  const total=totalGuardado();
- const soma=[...document.querySelectorAll('.reb-input')].reduce((a,i)=>a+(parseFloat(i.value)||0),0);
+ const soma=[...document.querySelectorAll('.reb-input')].reduce((a,i)=>a+parseValorMoeda(i.value),0);
  document.querySelectorAll('.reb-input').forEach(inp=>{
   const c=state.config.caixinhas[Number(inp.dataset.idx)];
-  const diff=(parseFloat(inp.value)||0)-saldoCaixinha(c);
+  const diff=parseValorMoeda(inp.value)-saldoCaixinha(c);
   const el=document.querySelector('.reb-diff[data-idx="'+inp.dataset.idx+'"]');
   if(el){el.textContent=Math.abs(diff)<0.01?'':(diff>0?'+':'−')+formatarMoeda(Math.abs(diff));
    el.style.color=diff>0?'var(--success)':'var(--danger)';}
@@ -913,7 +971,7 @@ function rebalancearIgual(){
 }
 function confirmarRebalancear(){
  const total=totalGuardado();
- const vals=[...document.querySelectorAll('.reb-input')].map(i=>({idx:Number(i.dataset.idx),valor:parseFloat(i.value)||0}));
+ const vals=[...document.querySelectorAll('.reb-input')].map(i=>({idx:Number(i.dataset.idx),valor:parseValorMoeda(i.value)}));
  const soma=vals.reduce((a,v)=>a+v.valor,0);
  if(Math.abs(total-soma)>0.01){showToast('Rebalancear','O total precisa continuar '+formatarMoeda(total)+'.','erro');return;}
  vals.forEach(v=>{state.config.caixinhas[v.idx].saldo=Math.round(v.valor*100)/100;});
@@ -972,7 +1030,7 @@ function confirmarExcluirCaixinha(){
    else{const dest=state.config.caixinhas[Number(sel)];dest.saldo=Math.round((saldoCaixinha(dest)+saldo)*100)/100;}
   }else{
    if(v==='usado')state.despesas.push({id:Date.now(),categoria:'Uso de reserva',descricao,valor:saldo,
-    data:new Date().toISOString().split('T')[0],despesaCorrida:false,pagoComCaixinha:true,baixaExclusao:true});
+    data:dataLocalISO(),despesaCorrida:false,pagoComCaixinha:true,baixaExclusao:true});
    state.config.reservaBaixadaMes=state.config.reservaBaixadaMes||{};
    const mes=mesAtualStr();state.config.reservaBaixadaMes[mes]=(state.config.reservaBaixadaMes[mes]||0)+saldo;
   }
@@ -992,12 +1050,12 @@ function abrirGuardar(){
  migrarV21();
  if(!(state.config.caixinhas||[]).length){showToast('Guardar','Adicione uma caixinha primeiro.');return;}
  const s=saldoDisponivelGuardar();
- document.getElementById('guardarInfo').textContent=s.rotulo+': '+formatarMoeda(s.base)+' · já guardado: '+formatarMoeda(s.guardado)+' · disponível pra guardar: '+formatarMoeda(s.disponivel);
+ document.getElementById('guardarInfo').textContent=s.rotulo+': '+formatarMoeda(s.base)+' · guardado neste mês: '+formatarMoeda(s.guardadoMes)+' · disponível pra guardar: '+formatarMoeda(s.disponivel);
  ['btnGTValor','btnGTPercent','btnGDValor','btnGDPercent'].forEach(id=>{const b=document.getElementById(id);if(b)b.parentElement.style.display='none';});
  const gt=document.getElementById('guardarTotal');if(gt)gt.closest('.form-group').style.display='none';
  document.getElementById('guardarDist').innerHTML='<p style="color:var(--text-muted);margin-bottom:.75rem">Quanto guardar em cada caixinha? Digite em R$ ou em % do disponível ('+formatarMoeda(s.disponivel)+'), um preenche o outro.</p>'
   +state.config.caixinhas.map((c,i)=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem;flex-wrap:wrap"><span>'+escapeHtml(c.nome)+' <small style="color:var(--text-muted)">('+formatarMoeda(saldoCaixinha(c))+')</small></span>'
-  +'<span style="display:flex;gap:.4rem;align-items:center"><input type="number" min="0" step="0.01" class="form-input dist-input" data-idx="'+i+'" style="max-width:120px" placeholder="R$ 0,00" aria-label="Valor em reais">'
+  +'<span style="display:flex;gap:.4rem;align-items:center"><input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input dist-input" data-idx="'+i+'" style="max-width:120px" placeholder="R$ 0,00" aria-label="Valor em reais">'
   +'<input type="number" min="0" max="100" step="0.1" class="form-input dist-pct" data-idx="'+i+'" style="max-width:90px" placeholder="%" aria-label="Percentual do disponível"></span></div>').join('');
  atualizarGuardarUI();openModal('modalGuardarDist');
 }
@@ -1006,7 +1064,7 @@ document.addEventListener('input',e=>{
  if(e.target.classList.contains('dist-pct')){
   const pct=parseFloat(e.target.value)||0;
   const inp=document.querySelector('.dist-input[data-idx="'+e.target.dataset.idx+'"]');
-  if(inp)inp.value=pct>0?(Math.round(s.disponivel*pct)/100).toFixed(2):'';
+  if(inp)inp.value=pct>0?formatarValorInput(Math.round(s.disponivel*pct)/100):'';
   atualizarGuardarUI();
  }else if(e.target.classList.contains('dist-input')){
   const v=parseFloat(e.target.value)||0;
@@ -1038,7 +1096,7 @@ function atualizarResgateUI(){
 function confirmarResgate(){
  const p=planoResgate(),total=totalGuardado();
  const nome=document.getElementById('resgatarNome').value.trim();
- const data=document.getElementById('resgatarData').value||new Date().toISOString().split('T')[0];
+ const data=document.getElementById('resgatarData').value||dataLocalISO();
  if(!(p.valor>0)){showToast('Utilizar saldo','Informe o valor.','erro');return;}
  if(p.valor>total+0.01){showToast('Utilizar saldo','Não dá: guardado é '+formatarMoeda(total)+'. Utilizar saldo não pode passar disso.','erro');return;}
  if(!nome){showToast('Utilizar saldo','Informe o motivo do uso do saldo. Ex: Celular novo.','erro');return;}
@@ -1082,6 +1140,7 @@ renderMetaMensalDash=function(){
 };
 
 // v46: Meta do mes como card destaque
+// v63: progresso do mes + cota de hoje, na mesma base da meta
 const _renderMetaMensalDashV46=renderMetaMensalDash;
 renderMetaMensalDash=function(){
  _renderMetaMensalDashV46();
@@ -1090,22 +1149,61 @@ renderMetaMensalDash=function(){
  const r=metaMensalResumo();
  const atingida=r.falta<=0;
  const cor=atingida?'#10b981':'#7c3aed';
- el.style.background='linear-gradient(135deg,rgba(124,58,237,.16),rgba(37,99,235,.08))';
- el.style.border='1px solid rgba(124,58,237,.35)';
+ const pctTxt=r.pct.toFixed(1).replace('.',',');
+ const marcador=Math.max(0,Math.min(100,r.esperadoPct));
+ let ritmoTxt='';
+ if(r.totalDias>0){
+  ritmoTxt=Math.abs(r.diffRitmo)<0.01?'exatamente no ritmo esperado'
+   :r.diffRitmo>0?formatarMoeda(r.diffRitmo)+' à frente do ritmo'
+   :formatarMoeda(Math.abs(r.diffRitmo))+' atrás do ritmo';
+ }
+ let painel='';
+ if(atingida){
+  const excedente=Math.max(0,r.feito-r.cfg.valor);
+  painel='<div class="meta-dash-sucesso">🎉 Meta atingida!'
+   +(excedente>0.005?' Excedente de '+formatarMoeda(excedente)+'.':'')+'</div>';
+ }else if(r.hojeMarcado){
+  const bateu=r.faltaHoje<=0.005;
+  const status=bateu
+   ?(r.excedenteHoje>0.005?'✓ cota batida · +'+formatarMoeda(r.excedenteHoje):'✓ cota batida')
+   :'faltam '+formatarMoeda(r.faltaHoje);
+  painel='<div class="meta-dia-painel">'
+   +'<div class="meta-dia-topo"><span class="meta-dia-rotulo">Hoje</span>'
+   +'<span class="meta-dia-valor">'+formatarMoeda(r.feitoHoje)
+   +' <span>/ '+formatarMoeda(r.cotaHoje)+'</span></span>'
+   +'<span class="meta-dia-status'+(bateu?' is-ok':'')+'">'+status+'</span></div>'
+   +'<div class="meta-dia-trilha" role="progressbar" aria-label="Progresso da cota de hoje" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(r.pctHoje)+'">'
+   +'<div class="meta-dia-fill'+(bateu?' is-ok':'')+'" style="width:'+r.pctHoje+'%"></div></div></div>';
+ }else if(r.totalDias>0){
+  painel='<div class="meta-dia-painel meta-dia-folga"><div class="meta-dia-topo">'
+   +'<span class="meta-dia-rotulo">Hoje</span><strong>Fora dos dias marcados</strong>'
+   +'<span class="meta-dia-status">'+(r.proximoDia
+      ?'próximo: dia '+r.proximoDia+' · cota '+formatarMoeda(r.porDia)
+      :'sem dias restantes')+'</span></div></div>';
+ }else{
+  painel='<div class="meta-dia-painel meta-dia-folga"><div class="meta-dia-topo">'
+   +'<span class="meta-dia-rotulo">Hoje</span><strong>Marque os dias na aba Metas</strong>'
+   +'<span class="meta-dia-status">pra ver a cota diária</span></div></div>';
+ }
+ el.style.background='linear-gradient(135deg,rgba(124,58,237,.18),rgba(37,99,235,.09))';
+ el.style.border='1px solid rgba(124,58,237,.38)';
  el.innerHTML=
-  '<div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem">'
-  +'<strong style="letter-spacing:.04em;font-size:.8rem;text-transform:uppercase">📅 Meta do mês</strong>'
-  +'<span style="background:'+cor+';color:#fff;font-weight:700;font-size:.8rem;padding:.2rem .6rem;border-radius:99px">'+r.pct.toFixed(1).replace('.',',')+'%</span></div>'
-  +'<div style="margin-top:.55rem;font-size:1.45rem;font-weight:800;line-height:1.1">'+formatarMoeda(r.feito)
-  +' <span style="font-size:.95rem;font-weight:500;color:var(--text-muted)">/ '+formatarMoeda(r.cfg.valor)+'</span></div>'
-  +'<div class="meta-barra-trilha">'
-  +'<div style="height:100%;width:'+Math.min(100,r.pct)+'%;background:linear-gradient(90deg,#7c3aed,#2563eb);border-radius:99px;transition:width .4s"></div></div>'
-  +(atingida
-    ?'<div style="margin-top:.65rem;font-weight:700;color:#10b981">🎉 Meta atingida! Tudo acima agora é excedente.</div>'
-    :'<div style="display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.65rem;font-size:.82rem">'
-     +'<span class="meta-chip">Faltam <strong>'+formatarMoeda(r.falta)+'</strong></span>'
-     +'<span class="meta-chip"><strong>'+r.restantes+'</strong> dia(s) restantes</span>'
-     +'<span class="meta-chip meta-chip-destaque"><strong>'+formatarMoeda(r.porDia)+'</strong> por dia</span></div>');
+  '<div class="meta-dash-topo"><div>'
+  +'<strong class="meta-dash-titulo">📅 Meta do mês</strong>'
+  +'<span class="meta-dash-base">Base: '+r.baseLbl+'</span></div>'
+  +'<span class="meta-dash-pct" style="background:'+cor+'">'+pctTxt+'%</span></div>'
+  +'<div class="meta-dash-valor">'+formatarMoeda(r.feito)
+  +' <span>/ '+formatarMoeda(r.cfg.valor)+'</span></div>'
+  +'<div class="meta-barra-trilha" role="progressbar" aria-label="Progresso da meta do mês" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(r.pct)+'">'
+  +'<div class="meta-barra-fill'+(atingida?' is-ok':'')+'" style="width:'+r.pct+'%"></div>'
+  +(r.totalDias>0&&!atingida?'<span class="meta-ritmo-marcador" style="left:clamp(7px,'+marcador+'%,calc(100% - 7px))" aria-hidden="true"></span>':'')
+  +'</div>'
+  +(r.totalDias>0&&!atingida
+    ?'<div class="meta-ritmo-linha"><span class="'+(r.diffRitmo>=0?'is-ok':'is-atras')+'">'+ritmoTxt+'</span><span>◆ ritmo esperado</span></div>'
+    :'')
+  +painel
+  +(atingida?'':'<div class="meta-dash-resumo"><span>Faltam <strong>'+formatarMoeda(r.falta)+'</strong> no mês</span><span>'
+    +(r.restantes?r.restantes+' dia(s) marcado(s) restante(s)':'sem dias marcados restantes')+'</span></div>');
 };
 
 // v50: planejar meta do proximo mes
@@ -1144,9 +1242,9 @@ function renderMetaPlanejada(){
   el.innerHTML='<h3 style="margin:0 0 .5rem">📅 Planejar '+nome+'</h3>'
    +'<p style="color:var(--text-muted);margin-bottom:1rem">Defina agora e, na virada, ela entra sozinha, sem pergunta.</p>'
    +'<div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem">'
-   +'<label for="metaPlanValor">Valor da meta (R$)<br><input type="number" min="0" step="0.01" class="form-input" id="metaPlanValor" value="'+((cfg&&cfg.valor)||'')+'"></label>'
+   +'<label for="metaPlanValor">Valor da meta (R$)<br><input type="text" inputmode="numeric" data-moeda autocomplete="off" class="form-input" id="metaPlanValor" value="'+formatarValorInput(cfg&&cfg.valor)+'"></label>'
    +'<label for="metaPlanBase">Base<br><select class="form-select" id="metaPlanBase">'
-   +['faturamento','lucro','total'].map(b=>'<option value="'+b+'"'+(baseAtual===b?' selected':'')+'>'+({faturamento:'Faturamento Uber/99',lucro:'Lucro Uber/99',total:'Saldo Total'}[b])+'</option>').join('')
+   +['faturamento','lucro','total'].map(b=>'<option value="'+b+'"'+(baseAtual===b?' selected':'')+'>'+({faturamento:'Faturamento do motorista',lucro:'Lucro do motorista',total:'Saldo Total'}[b])+'</option>').join('')
    +'</select></label></div>'
    +'<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem">'
    +'<button type="button" class="btn btn-secondary" data-action="copiarMetaAtualPlan">Copiar meta atual</button>'
@@ -1159,7 +1257,7 @@ function renderMetaPlanejada(){
   return;
  }
  if(cfg&&cfg.definida&&cfg.valor>0){
-  const baseLbl={faturamento:'Faturamento Uber/99',lucro:'Lucro Uber/99',total:'Saldo Total'}[cfg.base];
+  const baseLbl={faturamento:'Faturamento do motorista',lucro:'Lucro do motorista',total:'Saldo Total'}[cfg.base];
   const porDia=cfg.dias.length?cfg.valor/cfg.dias.length:0;
   el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">'
    +'<h3 style="margin:0">📅 Meta de '+nome.split(' de ')[0]+'</h3>'
@@ -1211,12 +1309,12 @@ function copiarMetaAtualPlan(){
  window._diasPlanejados=[];
  for(let d=1;d<=diasNoMes;d++)if(diasSemana.has(new Date(prox.getFullYear(),prox.getMonth(),d).getDay()))window._diasPlanejados.push(d);
  renderMetaPlanejada();
- document.getElementById('metaPlanValor').value=atual.cfg.valor;
+ document.getElementById('metaPlanValor').value=formatarValorInput(atual.cfg.valor);
  document.getElementById('metaPlanBase').value=atual.cfg.base;
  showToast('Planejar meta','Meta atual copiada. Ajuste o que quiser e salve.');
 }
 function salvarMetaPlanejada(){
- const valor=parseFloat(document.getElementById('metaPlanValor').value)||0;
+ const valor=parseValorMoeda(document.getElementById('metaPlanValor').value)||0;
  if(!(valor>0)){showToast('Planejar meta','Informe um valor maior que zero.','erro');return;}
  const {mes,prox}=metaProximoMes();
  state.config.metasMensais[mes]={valor,base:document.getElementById('metaPlanBase').value,
@@ -1233,3 +1331,26 @@ function excluirMetaPlanejada(){
 }
 const _renderMetaMensalV50=renderMetaMensal;
 renderMetaMensal=function(){_renderMetaMensalV50();renderMetaPlanejada();};
+
+
+// v60: ajuste manual de quanto do guardado veio da base deste mes
+function abrirAjusteGuardadoMes(){
+ const s=saldoDisponivelGuardar();
+ document.getElementById('ajusteGuardadoMesInfo').textContent=
+  'Isso não muda o saldo de nenhuma caixinha. Só informa ao app quanto do guardado total já veio da base deste mês, para calcular o disponível. '
+  +'Guardado total: '+formatarMoeda(s.guardado)+' · '+s.rotulo+': '+formatarMoeda(s.base)+'. '
+  +'Exemplo: se o total junta novembro e dezembro, informe só a parte de dezembro.';
+ document.getElementById('ajusteGuardadoMesValor').value=formatarValorInput(s.guardadoMes);
+ openModal('modalAjusteGuardadoMes');
+}
+function confirmarAjusteGuardadoMes(){
+ const s=saldoDisponivelGuardar();
+ const v=parseValorMoeda(document.getElementById('ajusteGuardadoMesValor').value);
+ const teto=Math.max(s.base,s.guardado);
+ if(isNaN(v)||v<0){showToast('Ajustar guardado do mês','Informe um valor válido, zero ou maior.','erro');return;}
+ if(v>teto+0.01){showToast('Ajustar guardado do mês','Passa do limite: o máximo aqui é '+formatarMoeda(teto)+'.','erro');return;}
+ guardadoPorMes()[mesAtualStr()]=Math.round(v*100)/100;
+ state.config.guardadoPorMesMigrado=true;
+ salvarDados();closeModal('modalAjusteGuardadoMes');renderCaixinhas();atualizarUI();
+ showToast('Ajustar guardado do mês','Guardado neste mês: '+formatarMoeda(v)+' · disponível: '+formatarMoeda(saldoDisponivelGuardar().disponivel)+'.');
+}

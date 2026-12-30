@@ -13,7 +13,16 @@ function toggleFab() {
   }
 }
 
+function rolarParaTopo() {
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = 0;
+  if (document.body) document.body.scrollTop = 0;
+}
+
 function switchTab(tabName, element) {
+  // sem isso o navegador mantem a rolagem da aba anterior e, ao voltar
+  // pro dashboard, cai no meio da pagina (comparacao mensal)
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
   document.getElementById(tabName).classList.add('active');
   
@@ -32,6 +41,8 @@ function switchTab(tabName, element) {
     atualizarLabelMesAtual();
     preencherSeletoresComparacao();
   }
+  rolarParaTopo();
+  requestAnimationFrame(rolarParaTopo);
 }
 
 // ====== MODAIS ======
@@ -49,7 +60,7 @@ function linhaCaixinhaConfig(nome='',percentual='',valorManual=''){
   div.style.cssText='display:flex;gap:.5rem;align-items:end;margin-bottom:.75rem';
   div.innerHTML=`<div class="form-group" style="flex:2;margin:0"><span class="form-label">Nome</span><input type="text" aria-label="Nome da caixinha" class="form-input cx-nome" placeholder="Ex: Manutenção" value="${nome.replace(/"/g,'&quot;')}"></div>
   <div class="form-group" style="flex:1;margin:0"><span class="form-label">%</span><input type="number" aria-label="Percentual da caixinha" class="form-input cx-percent" min="0" max="100" step="0.1" value="${percentual}" data-oninput="atualizarTotalConfig"></div>
-  <div class="form-group" style="flex:1;margin:0"><span class="form-label">R$ manual</span><input type="number" aria-label="Valor manual da caixinha" class="form-input cx-manual" min="0" step="0.01" value="${valorManual}"></div>
+  <div class="form-group" style="flex:1;margin:0"><span class="form-label">R$ manual</span><input type="text" inputmode="numeric" data-moeda autocomplete="off" aria-label="Valor manual da caixinha" class="form-input cx-manual" value="${formatarValorInput(valorManual)}"></div>
   <button type="button" class="btn btn-secondary" title="Remover caixinha" data-action="removerCaixinhaConfig">🗑️</button>`;
   return div;
 }
@@ -72,8 +83,8 @@ function openConfigModal() {
   document.querySelectorAll('input[name="modoMetas"]').forEach(r=>r.checked=r.value===modo);
   document.querySelectorAll('input[name="viradaMes"]').forEach(r=>r.checked=r.value===(state.config.viradaMes||'continuar'));
   document.getElementById('objetivoNome').value=(state.config.objetivo||{}).nome||'';
-  document.getElementById('objetivoValor').value=(state.config.objetivo||{}).valor||'';
-  document.getElementById('objetivoManual').value=(state.config.objetivo||{}).valorManual||'';
+  document.getElementById('objetivoValor').value=formatarValorInput((state.config.objetivo||{}).valor);
+  document.getElementById('objetivoManual').value=formatarValorInput((state.config.objetivo||{}).valorManual);
   document.querySelectorAll('input[name="distribuicao"]').forEach(r=>r.checked=r.value===(state.config.distribuicao||'automatico'));
   alternarModoConfig();
   document.getElementById('btnCancelarConfig').style.display='inline-flex';
