@@ -90,7 +90,7 @@ function verificarAjusteAutomatico() {
     if (!state.ultimoAjuste || Math.abs(state.ultimoAjuste.valor - valorAjuste) > 0.01) {
       const ajuste = {
         id: Date.now(),
-        data: new Date().toISOString().split('T')[0],
+        data: dataLocalISO(),
         valorAjuste,
         totalCaixinhasAntes: caixinhas.reduce((sum, c) => sum + c.valorOriginal, 0),
         totalCaixinhasDepois: totalCaixinhas,

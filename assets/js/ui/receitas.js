@@ -60,7 +60,7 @@ function resetarFormReceita() {
   state.editingType = null;
   
   document.getElementById('formReceita').reset();
-  document.getElementById('receitaData').value = new Date().toISOString().split('T')[0];
+  document.getElementById('receitaData').value = dataLocalISO();
   document.getElementById('receitaFormTitle').textContent = 'Nova Receita';
   document.getElementById('receitaBtnText').textContent = 'Adicionar Receita';
   document.getElementById('receitaBtnCancel').style.display = 'none';

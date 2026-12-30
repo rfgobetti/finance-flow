@@ -2,7 +2,7 @@
 function salvarConfiguracao(e) {
   e.preventDefault();
   const rows=[...document.querySelectorAll('.caixinha-config-row')];
-  const caixinhas=rows.map(r=>({nome:r.querySelector('.cx-nome').value.trim(),percentual:parseFloat(r.querySelector('.cx-percent').value)||0,valorManual:parseFloat(r.querySelector('.cx-manual')?.value)||0}));
+  const caixinhas=rows.map(r=>({nome:r.querySelector('.cx-nome').value.trim(),percentual:parseFloat(r.querySelector('.cx-percent').value)||0,valorManual:parseValorMoeda(r.querySelector('.cx-manual')?.value)||0}));
   const distribuicao=document.querySelector('input[name="distribuicao"]:checked')?.value||'automatico';
   const errorDiv=document.getElementById('configError');
   const mostrarErro=m=>{errorDiv.textContent=m;errorDiv.style.display='block';};
@@ -10,7 +10,7 @@ function salvarConfiguracao(e) {
   if(modoSel==='caixinhas' && caixinhas.some(c=>!c.nome)) return mostrarErro('Dê um nome para cada caixinha, ou remova a linha vazia.');
   if(modoSel==='caixinhas' && distribuicao==='automatico' && caixinhas.some(c=>c.percentual<=0)) return mostrarErro('Cada caixinha precisa de uma porcentagem maior que 0%.');
   const modo=document.querySelector('input[name="modoMetas"]:checked')?.value||'caixinhas';
-  const objetivo={nome:document.getElementById('objetivoNome').value.trim(),valor:parseFloat(document.getElementById('objetivoValor').value)||0,valorManual:parseFloat(document.getElementById('objetivoManual').value)||0};
+  const objetivo={nome:document.getElementById('objetivoNome').value.trim(),valor:parseValorMoeda(document.getElementById('objetivoValor').value)||0,valorManual:parseValorMoeda(document.getElementById('objetivoManual').value)||0};
   if(modo==='objetivo'){
     if(!objetivo.nome) return mostrarErro('Dê um nome ao objetivo.');
     if(!(objetivo.valor>0)) return mostrarErro('Informe o valor alvo do objetivo.');

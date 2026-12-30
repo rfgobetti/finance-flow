@@ -9,7 +9,7 @@ PWA de finanças pessoais criado para a rotina de quem dirige de **Uber/99** e t
 [![Sem cadastro](https://img.shields.io/badge/sem-cadastro%20·%20dados%20no%20aparelho-2563eb)](#privacidade-e-dados)
 [![GitHub Pages](https://img.shields.io/badge/hospedado-GitHub%20Pages-111827)](https://rfgobetti.github.io/driver-financa/)
 
-**▶️ Teste agora:** https://rfgobetti.github.io/finance-flow/
+**▶️ Teste agora:** https://rfgobetti.github.io/driver-financa/
 
 ---
 
@@ -46,7 +46,7 @@ Aplicativos de finanças genéricos não entendem a rotina de quem dirige: o gan
 
 ## Como usar
 
-1. Abra https://rfgobetti.github.io/finance-flow/ no Chrome do celular.
+1. Abra https://rfgobetti.github.io/driver-financa/ no Chrome do celular.
 2. Menu ⋮ → **Instalar app** / Adicionar à tela inicial.
 3. Use como aplicativo: abre em tela cheia e funciona offline.
 

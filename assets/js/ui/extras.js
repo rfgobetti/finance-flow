@@ -46,7 +46,7 @@ function abrirDetalheDash(tipo){
   let titulo='', html='';
   if(tipo==='caixinhas'){
     const base=baseMetasValor();
-    const baseTxt=(state.config.baseMetas==='total'?'💰 Saldo Total':'🚗 Lucro Uber/99')+' · '+formatarMoeda(base)
+    const baseTxt=(state.config.baseMetas==='total'?'💰 Saldo Total':'🚗 Lucro do motorista')+' · '+formatarMoeda(base)
       +' · '+(state.config.viradaMes!=='reset'?'acumulando mês a mês':'reseta todo mês');
     if(state.config.modoMetas==='objetivo'){
       const obj=state.config.objetivo||{nome:'',valor:0};

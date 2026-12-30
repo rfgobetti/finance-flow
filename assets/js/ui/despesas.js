@@ -73,7 +73,7 @@ function resetarFormDespesa() {
   state.editingType = null;
   
   document.getElementById('formDespesa').reset();
-  document.getElementById('despesaData').value = new Date().toISOString().split('T')[0];
+  document.getElementById('despesaData').value = dataLocalISO();
   document.getElementById('despesaFormTitle').textContent = 'Nova Despesa';
   document.getElementById('despesaBtnText').textContent = 'Adicionar Despesa';
   document.getElementById('despesaBtnCancel').style.display = 'none';
