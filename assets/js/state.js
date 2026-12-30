@@ -38,7 +38,19 @@ document.addEventListener('DOMContentLoaded', () => {
   preencherSeletoresMes();
   atualizarLabelMesAtual();
   atualizarUI();
+  esconderSplashAbertura();
 });
+
+function esconderSplashAbertura() {
+  const splash = document.getElementById('splashAbertura');
+  if (!splash) return;
+  const reduzMovimento = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => {
+    splash.classList.add('splash-sair');
+    setTimeout(() => splash.remove(), reduzMovimento ? 0 : 430);
+  }, reduzMovimento ? 60 : 980);
+}
 
 function verificarPrimeiraVez() {
   switchTab('dashboard', document.querySelector('.fab-item'));
